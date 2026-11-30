@@ -67,7 +67,7 @@ window.ownerReady=(async()=>{const H='8577453386269d5d1f1a639bf1aa31cdb3118a7491
 <div class="actions"><button class="btn primary full" id="previewBtn">產生免費預覽（不呼叫 API）</button><button class="btn full needs-server" id="aiBtn">使用所選 AI 正式產生</button><button class="btn full outline needs-server" id="allBtn">三平台各產生一次並比較費用</button></div>
 <p class="hint needs-server">正式 AI 需要本機伺服器的環境變數 API Key。三平台比較使用 Claude Sonnet、OpenAI GPT-4.1 mini、Gemini Flash，實際逐一計費。</p>
 </div></aside>
-<main class="panel main"><div class="tabbar"><button class="tab active" data-tab="analysis">技術 × 基本面報告</button><button class="tab" data-tab="news">新聞</button><button class="tab" data-tab="intel">情報</button><button class="tab" data-tab="pf">我的持股</button><button class="tab" data-tab="pick">AI 選股</button><button class="tab owner-only" data-tab="skill">Claude Skill</button><button class="tab owner-only" data-tab="cost">Token / API 費用</button></div>
+<main class="panel main"><div class="tabbar"><button class="tab active" data-tab="analysis">技術 × 基本面報告</button><button class="tab" data-tab="news">新聞情報</button><button class="tab" data-tab="pf">我的持股</button><button class="tab" data-tab="pick">AI 選股</button><button class="tab owner-only" data-tab="skill">Claude Skill</button><button class="tab owner-only" data-tab="cost">Token / API 費用</button></div>
 <div class="tabview active" id="view-analysis"><div class="split"><div><div class="eyebrow">LIVE ANALYSIS WORKSPACE</div><h3 id="stockTitle" style="margin:5px 0 0;font-size:22px">2330 台積電</h3></div><span class="chip" id="reportMode">等待資料</span></div>
 <div class="metrics" style="margin-top:20px"><div class="metric"><div class="k">最新收盤價</div><div class="v" id="priceValue">—</div><div class="s" id="priceDate">—</div></div><div class="metric"><div class="k">SMA 5 / SMA 20</div><div class="v" id="maValue" style="font-size:18px">—</div><div class="s">簡單移動平均線</div></div><div class="metric"><div class="k">RSI (14)</div><div class="v" id="rsiValue">—</div><div class="s" id="rsiText">動能</div></div><div class="metric"><div class="k">ADX (14)</div><div class="v" id="adxValue">—</div><div class="s">趨勢強度</div></div></div>
 <div class="live" id="liveBox" style="display:none"></div>
@@ -80,26 +80,44 @@ window.ownerReady=(async()=>{const H='8577453386269d5d1f1a639bf1aa31cdb3118a7491
 
 正式 AI 分析需啟動隨附的 Python 本機伺服器並設定對應平台 API Key。</pre></div><div id="extras"></div>
 </div>
-<div class="tabview" id="view-news"><div class="eyebrow">LIVE NEWS</div><h3 style="margin:5px 0 4px">新聞：各大網站最新消息</h3>
-<p class="muted" style="margin:0 0 6px">彙整台灣財經、科技與國際財經媒體的最新標題（經本機中繼或 Cloudflare Worker 取得，開頁後自動更新）。同一事件跨媒體會合併並標出「幾家報導」；利多／利空與重要度是<b>關鍵字規則判斷</b>，只是排序輔助，不是投資建議。點標題會開啟原網站，內文請以原站為準。</p>
-<div class="intel-bar"><div class="field"><label for="nwQ">搜尋標題</label><input id="nwQ" placeholder="公司、代碼或關鍵字"></div><div class="field"><label for="nwGroup">類別</label><select id="nwGroup"><option value="">全部</option><option value="tw">台灣財經</option><option value="tech">科技／半導體</option><option value="intl">國際財經</option><option value="mops">官方重訊</option><option value="kw">我的關鍵字</option></select></div><div class="field"><label for="nwMops">重訊顯示範圍</label><select id="nwMops"><option value="key" selected>重要＋追蹤個股</option><option value="all">全部重訊</option><option value="off">不顯示</option></select></div><div class="field"><label for="nwRange">時間範圍</label><select id="nwRange"><option value="1">近 1 小時</option><option value="3">近 3 小時</option><option value="12">近 12 小時</option><option value="24" selected>近 24 小時</option><option value="72">近 3 天</option></select></div><div class="field"><label for="nwDir">方向</label><select id="nwDir"><option value="">全部</option><option value="bull">利多</option><option value="bear">利空</option></select></div><div class="field"><label for="nwKw">自訂關鍵字新聞（Google 新聞）</label><input id="nwKw" placeholder="例如：輝達 台積電 CoWoS"></div></div>
-<div class="intel-chk" id="nwSrc"></div>
-<div class="intel-chk"><button class="btn primary" id="nwGo">立即更新</button><label><input type="checkbox" id="nwAuto" checked>自動更新（每 3 分鐘，頁面需開著）</label><label><input type="checkbox" id="nwOnly">只看追蹤／持股相關</label><label><input type="checkbox" id="nwMerge" checked>合併同一事件</label><label><input type="checkbox" id="nwAlert">重大新聞提醒（鈴聲／語音）</label><label><input type="checkbox" id="nwSys">系統通知（彈窗，可在別的分頁或視窗最小化時收到）</label><button class="btn outline" id="nwTest">測試通知</button><button class="btn outline" id="nwDiag">測試中繼連線</button><button class="btn outline" id="nwRead">全部標為已讀</button><span class="xnote" id="nwStatus">按「立即更新」載入。</span></div>
-<div class="owner-only intel-ai"><div class="intel-chk" style="margin:0"><button class="btn" id="nwAI">AI 整理目前列表的重點</button><span class="xnote" id="nwAINote">使用「情報」分頁的金鑰；只依標題與來源整理，不會自行上網查證。</span></div><div id="nwAIOut"></div></div>
-<div id="nwList"></div></div>
-<div class="tabview" id="view-intel"><div class="eyebrow">MARKET INTELLIGENCE</div><h3 style="margin:5px 0 4px">情報：重大訊息、新聞、法人、營收</h3>
-<p class="muted" style="margin:0 0 4px">把追蹤個股的官方重訊、新聞、三大法人連買賣與月營收整理成同一條時間軸。<b>標籤（利多／利空、重要度、查證）預設是關鍵字規則判斷（標「規則」）；擁有者可另外用 AI 分析（標「AI」）。兩者都不是投資建議</b>。</p>
-<div class="intel-bar"><div class="field"><label for="inWatch">追蹤代碼（逗號分隔，最多 8 檔）</label><input id="inWatch" placeholder="例如 2330,2303"></div>
-<div class="field"><label for="inQ">搜尋</label><input id="inQ" placeholder="公司、代碼或關鍵字"></div>
-<div class="field"><label for="inKind">類型</label><select id="inKind"><option value="">全部</option><option value="mops">官方重訊</option><option value="news">新聞</option><option value="intl">國際新聞</option><option value="inst">三大法人</option><option value="rev">月營收</option></select></div>
-<div class="field"><label for="inDir">方向</label><select id="inDir"><option value="">全部</option><option value="bull">利多</option><option value="bear">利空</option><option value="neutral">中性</option></select></div>
-<div class="field"><label for="inImp">重要度</label><select id="inImp"><option value="0">全部</option><option value="1">中以上</option><option value="2">僅高</option></select></div>
-<div class="field"><label for="inDays">範圍</label><select id="inDays"><option value="3">近 3 日</option><option value="7" selected>近 7 日</option><option value="14">近 14 日</option><option value="30">近 30 日</option></select></div></div>
-<div class="field" style="margin:6px 0"><label for="inEn">國際新聞關鍵字（英文，逗號分隔，最多 3 組；經本機中繼向 Google 新聞查詢）</label><input id="inEn" placeholder="TSMC supply chain, semiconductor export controls"></div><div class="intel-chk"><label><input type="checkbox" id="inMerge" checked>合併同一事件（相似新聞標題）</label><label><input type="checkbox" id="inOnlyWatch" checked>官方重訊只顯示追蹤代碼</label><label><input type="checkbox" id="inAuto">自動更新（每 5 分鐘，網頁開著才有效；全市場「高」重要度重訊會響鈴通知）</label><button class="btn" id="inGo" style="margin-left:auto">更新情報</button></div>
-<div class="owner-only intel-ai"><div class="pf-form"><div class="field"><label for="aiKey">Anthropic API 金鑰（只存在這個瀏覽器）</label><input id="aiKey" type="password" autocomplete="off" placeholder="sk-ant-…"></div><div class="field"><label for="aiModel">模型</label><select id="aiModel"><option value="claude-haiku-5-5">Claude Haiku 5.5（較省）</option><option value="claude-sonnet-5-5">Claude Sonnet 5.5</option></select></div><div class="field"><label>&nbsp;</label><button class="btn primary" id="aiRun" style="width:100%">AI 分析目前列表（最多 25 則）</button></div></div><div class="xnote" id="aiNote">呼叫依你的金鑰計費；分析過的項目會快取在瀏覽器，不重複扣費。AI 只依列表上的標題、內文與來源數判斷，不會自行上網查證。</div></div>
+<div class="tabview" id="view-news"><style>
+.nwh{margin:5px 0 4px;font-size:26px;letter-spacing:.2px}.nwh span{color:var(--blue)}
+.nwpills{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 6px}.nwpills button{background:var(--panel2);border:1px solid var(--line);color:var(--muted);padding:5px 14px;border-radius:999px;font-size:13px}.nwpills button.on{color:var(--text);border-color:var(--aqua);background:#12343a}
+.nwfocus{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;margin:14px 0 6px;border-top:1px solid var(--line);padding-top:16px}@media(max-width:860px){.nwfocus{grid-template-columns:1fr}}
+.nwlead{display:flex;flex-direction:column;gap:6px}.nwcover{border-radius:14px;min-height:170px;padding:16px;display:flex;align-items:flex-end;gap:10px;background:linear-gradient(135deg,hsl(var(--h) 42% 26%),hsl(calc(var(--h) + 40) 38% 13%));position:relative;overflow:hidden;color:#fff;font-weight:700}
+.nwcover .big{position:absolute;right:14px;top:-14px;font-size:120px;font-weight:800;opacity:.13;line-height:1}
+.nwlead .nwt{font-size:22px;line-height:1.45}
+.nwside{display:flex;flex-direction:column;gap:6px}.nwside .nwc{border-bottom:1px solid var(--line);padding:6px 0 12px}.nwside .nwc:last-child{border-bottom:0}
+.nwc .nws{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--text)}
+.nwi{width:22px;height:22px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#fff;background:hsl(var(--h) 45% 38%);position:relative;overflow:hidden;flex:none}.nwi img{position:absolute;inset:0;width:100%;height:100%;background:#fff;object-fit:contain}
+.nwt{display:block;color:var(--text);text-decoration:none;font-weight:600;line-height:1.5;margin:4px 0;font-size:15px}a.nwt:hover{text-decoration:underline}
+.nwm{font-size:12px;color:var(--muted);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.nwm .tg,.nwlead .tg{border-radius:6px;padding:1px 7px;border:1px solid #365066;background:#1a3345;color:#b5c9d2;font-size:11px}.nwm .tg.bull{color:var(--aqua);border-color:#2c7f6c}.nwm .tg.bear{color:var(--red);border-color:#8a4a4a}.nwm .tg.hi{color:var(--gold);border-color:#8a7440}.nwm .tg.off{color:#9fd0ff;border-color:#3d6c9a}.nwm .tg.warn{color:#ffb86b;border-color:#8a6330}.nwm .tg.rule{opacity:.7}
+.nwsec{font-size:17px;font-weight:700;margin:22px 0 4px}.nwsec span{color:var(--blue)}
+.nwgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:0 28px}.nwgrid .nwc{border-top:1px solid var(--line);padding:12px 0}
+.nwnew{font-style:normal;background:#5a3b00;color:#ffe2a8;border-radius:6px;padding:0 6px;font-size:11px;font-weight:600}
+.nwx{font-size:13px;color:var(--muted);margin:2px 0}.nwx b{color:var(--text);font-weight:600}.nwc details{font-size:12.5px;color:var(--muted);margin-top:2px;border:0;background:none;padding:0;border-radius:0}.nwc details summary{cursor:pointer;color:var(--blue)}.nwc details div{margin:3px 0;white-space:pre-line}
+.nwset{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:18px 0;background:var(--panel2)}.nwset summary{cursor:pointer;font-weight:700}
+</style><div class="eyebrow">NEWS &amp; INTELLIGENCE</div><h3 class="nwh">焦點新聞 <span>›</span></h3>
+<p class="muted" style="margin:0 0 4px">各大媒體頭條、追蹤個股新聞、公司重訊、三大法人與月營收合併在同一個畫面，同一事件跨媒體會合併並標出報導家數。<b>利多／利空、重要度與查證標籤預設是關鍵字規則（標「規則」），擁有者可再用 AI 分析（標「AI」）；皆不是投資建議。</b>需本機中繼（run_realtime.bat）或 Cloudflare Worker。</p>
+<div class="nwpills" id="nwPills"><button data-c="" class="on">全部</button><button data-c="tw">台灣財經</button><button data-c="tech">科技</button><button data-c="intl">國際</button><button data-c="stock">追蹤個股</button><button data-c="mops">官方重訊</button><button data-c="inst">三大法人</button><button data-c="rev">月營收</button><button data-c="kw">我的關鍵字</button></div>
+<div class="intel-bar"><div class="field"><label for="nwQ">搜尋</label><input id="nwQ" placeholder="公司、代碼或關鍵字"></div><div class="field"><label for="nwRange">時間範圍</label><select id="nwRange"><option value="1">近 1 小時</option><option value="3">近 3 小時</option><option value="12">近 12 小時</option><option value="24" selected>近 24 小時</option><option value="72">近 3 天</option><option value="168">近 7 天</option></select></div><div class="field"><label for="nwDir">方向</label><select id="nwDir"><option value="">全部</option><option value="bull">利多</option><option value="bear">利空</option></select></div><div class="field"><label for="nwMops">重訊顯示範圍</label><select id="nwMops"><option value="key" selected>重要＋追蹤個股</option><option value="all">全部重訊</option><option value="off">不顯示</option></select></div></div>
+<div class="intel-chk"><button class="btn primary" id="nwGo">立即更新</button><label><input type="checkbox" id="nwAuto" checked>自動更新（每 3 分鐘）</label><label><input type="checkbox" id="nwOnly">只看追蹤／持股相關</label><label><input type="checkbox" id="nwMerge" checked>合併同一事件</label><label><input type="checkbox" id="nwIcons" checked>顯示網站圖示</label><button class="btn outline" id="nwRead">全部標為已讀</button><span class="xnote" id="nwStatus">開啟後自動載入。</span></div>
+<div id="nwFocus"></div><div id="nwList"></div>
+<details class="nwset" id="nwSettings"><summary>來源與設定：追蹤代碼、新聞來源、提醒、AI、每日簡報</summary>
+<div class="field" style="margin:10px 0 6px"><label for="inWatch">追蹤代碼（逗號分隔，最多 8 檔；決定個股新聞、法人、營收與重訊提醒）</label><input id="inWatch" placeholder="例如 2330,2303"></div>
+<div class="field" style="margin:6px 0"><label for="inEn">國際新聞關鍵字（英文，逗號分隔，最多 3 組；經中繼向 Google 新聞查詢）</label><input id="inEn" placeholder="TSMC supply chain, semiconductor export controls"></div>
+<div class="field" style="margin:6px 0"><label for="nwKw">自訂關鍵字新聞（Google 新聞，會出現在「我的關鍵字」）</label><input id="nwKw" placeholder="例如：輝達 台積電 CoWoS"></div>
+<div class="subhead" style="margin:12px 0 4px">新聞來源（可取消勾選；數字＝本次取得則數，✗＝失敗）</div><div class="intel-chk" id="nwSrc"></div>
+<div class="subhead" style="margin:12px 0 4px">提醒（網頁需開著）</div>
+<div class="intel-chk"><label><input type="checkbox" id="nwAlert">重大新聞／重訊提醒（鈴聲／語音）</label><label><input type="checkbox" id="nwSys">系統通知（彈窗，可在別的分頁或視窗最小化時收到）</label><button class="btn outline" id="nwTest">測試通知</button><button class="btn outline" id="nwDiag">測試中繼連線</button></div>
+<div class="xnote" id="inStatus">按「立即更新」載入。</div>
+<div class="owner-only intel-ai"><div class="pf-form"><div class="field"><label for="aiKey">Anthropic API 金鑰（只存在這個瀏覽器）</label><input id="aiKey" type="password" autocomplete="off" placeholder="sk-ant-…"></div><div class="field"><label for="aiModel">模型</label><select id="aiModel"><option value="claude-haiku-5-5">Claude Haiku 5.5（較省）</option><option value="claude-sonnet-5-5">Claude Sonnet 5.5</option></select></div><div class="field"><label>&nbsp;</label><button class="btn primary" id="aiRun" style="width:100%">AI 逐則分析（個股新聞／重訊／法人，最多 25 則）</button></div></div><div class="xnote" id="aiNote">呼叫依你的金鑰計費；分析過的項目會快取在瀏覽器，不重複扣費。AI 只依標題、內文與來源數判斷，不會自行上網查證。</div>
+<div class="intel-chk" style="margin:8px 0 0"><button class="btn" id="nwAI">AI 整理目前畫面的重點</button><span class="xnote" id="nwAINote">只依畫面上的標題與來源整理。</span></div><div id="nwAIOut"></div></div>
 <div class="owner-only intel-ai" id="bfBox"><div class="subhead" style="margin-top:0">每日 AI 簡報（擁有者）</div><p class="muted" style="margin:0 0 6px">把今天的追蹤清單／持股漲跌、近 2 日重要情報、AI 選股掃描前段班整理成一份短簡報。使用上方金鑰，呼叫依你的金鑰計費；同一天產生過會直接用快取。</p>
 <div class="intel-chk"><button class="btn primary" id="bfRun">產生今日簡報</button><label><input type="checkbox" id="bfCost">包含我的持股成本與損益（會送給 Anthropic）</label><label><input type="checkbox" id="bfWeb">上網查今日大盤與國際重點（較貴較慢）</label><button class="btn outline" id="bfCopy" style="display:none">複製</button><span class="xnote" id="bfNote"></span></div><div id="bfOut"></div></div>
-<div class="xnote" id="inStatus">按「更新情報」載入。</div><div id="inList"></div></div>
+</details>
+<div id="inHidden" style="display:none"><input id="inQ"><select id="inKind"><option value=""></option></select><select id="inDir"><option value=""></option></select><select id="inImp"><option value="0"></option></select><select id="inDays"><option value="7" selected>7</option></select><button id="inGo"></button><input type="checkbox" id="inAuto"><input type="checkbox" id="inOnlyWatch" checked><input type="checkbox" id="inMerge" checked><div id="inList"></div></div></div>
 <div class="tabview" id="view-pf"><div class="eyebrow">PORTFOLIO &amp; DISCIPLINE</div><h3 style="margin:5px 0 4px">我的持股與投資紀律</h3>
 <p class="muted" style="margin:0 0 6px">資料只存在這個瀏覽器（localStorage），不會上傳；換瀏覽器請用最下方「匯出／匯入」。價格優先用即時報價（需本機中繼），否則用 FinMind 最近收盤。提醒與試算僅為紀律輔助，不是投資建議。</p>
 <div id="pfBanner"></div>
@@ -131,7 +149,7 @@ window.ownerReady=(async()=>{const H='8577453386269d5d1f1a639bf1aa31cdb3118a7491
 <div class="field"><label for="pkIds">候選代碼（逗號分隔，最多 40 檔；可直接修改）</label><textarea id="pkIds" class="code" rows="2" placeholder="2330,2317,2454"></textarea></div>
 <div class="intel-chk"><label><input type="checkbox" id="pkRev" checked>含月營收年增率（每檔多 1 次請求）</label><label>排名對照基準 <select id="pkBase" style="width:auto;min-width:150px"></select></label><button class="btn outline" id="pkStop" style="display:none">停止</button><span class="xnote" id="pkStatus">每檔約 3–4 次 FinMind 請求；未填 token 時一小時額度有限，40 檔請分開掃。30 分鐘內重掃同一檔會用快取。</span></div>
 <div id="pkOut"></div>
-<div class="owner-only"><div class="subhead">AI 選股（擁有者）</div><p class="muted" style="margin:0 0 6px">使用「情報」分頁填入的 Anthropic 金鑰；呼叫依你的金鑰計費。AI 只能依上表的數字判斷、不得自行編造數字；「依主題找候選」會上網搜尋，代碼請以掃描結果確認。</p>
+<div class="owner-only"><div class="subhead">AI 選股（擁有者）</div><p class="muted" style="margin:0 0 6px">使用「新聞情報」分頁填入的 Anthropic 金鑰；呼叫依你的金鑰計費。AI 只能依上表的數字判斷、不得自行編造數字；「依主題找候選」會上網搜尋，代碼請以掃描結果確認。</p>
 <div class="pf-form"><div class="field"><label for="pkTheme">主題（找候選股用）</label><input id="pkTheme" placeholder="例如：AI 伺服器散熱、高股息低波動、CoWoS 設備"></div><div class="field"><label for="pkTop">精選範圍（取規則分數前 N 檔）</label><input id="pkTop" type="number" min="3" max="20" value="12"></div><div class="field"><label>&nbsp;</label><button class="btn" id="pkAiFind" style="width:100%">AI 依主題找候選</button></div><div class="field"><label>&nbsp;</label><button class="btn primary" id="pkAiPick" style="width:100%">AI 精選前段班</button></div></div>
 <div class="intel-chk"><label><input type="checkbox" id="pkWeb">精選時也上網搜尋近期消息（較貴較慢）</label><span class="xnote" id="pkAiNote"></span></div><div id="pkAiOut"></div></div>
 <div class="xnote">分數 0–100：趨勢（月線／季線位置、20 日漲幅、RSI）、籌碼（外資＋投信近 5 日淨買占量）、成長（近 3 月營收年增）、估值（本益比、殖利率）。缺資料的項目不計分並重新分配權重。示範清單是我依印象整理，已上市櫃與否請以掃描結果為準。</div></div>
@@ -560,13 +578,13 @@ async function aiRun(){const key=($('aiKey').value||'').trim(),btn=$('aiRun'),no
     const txt=(data.content||[]).map(c=>c.text||'').join('');const a=txt.indexOf('['),b=txt.lastIndexOf(']');if(a<0||b<=a)throw Error('AI 沒有回傳 JSON');const arr=JSON.parse(txt.slice(a,b+1));
     const cache=LS.g('intel_ai',{});let ok=0;
     for(const r of arr){const e=items[r.i];if(!e||typeof r.s!=='string')continue;const d=['bull','bear','neutral'].includes(r.d)?r.d:'neutral',m=[0,1,2].includes(+r.m)?+r.m:1;cache[aiKeyOf(e)]={s:r.s.slice(0,80),d,i:m,r:!!r.r,z:e.kind==='intl'&&typeof r.z==='string'?r.z.slice(0,120):'',c:e.kind==='intl'&&typeof r.c==='string'?r.c.slice(0,60):''};ok++}
-    const ks=Object.keys(cache);if(ks.length>600)for(const k of ks.slice(0,ks.length-600))delete cache[k];LS.s('intel_ai',cache);applyAI();render();
+    const ks=Object.keys(cache);if(ks.length>600)for(const k of ks.slice(0,ks.length-600))delete cache[k];LS.s('intel_ai',cache);applyAI();render();if(window.__nwRefresh)window.__nwRefresh();
     const u=data.usage||{};note.textContent='完成：'+ok+' 則已由 AI 分析（標「AI」）。本次用量 輸入 '+(u.input_tokens||'?')+'／輸出 '+(u.output_tokens||'?')+' tokens。'}
   catch(e){note.textContent='AI 分析失敗：'+e.message}finally{btn.disabled=false}}
 
 const init=()=>{$('inWatch').value=defaultWatch();$('inEn').value=LS.g('intel_en','TSMC supply chain, semiconductor export controls, AI server demand Taiwan');$('inEn').addEventListener('change',()=>LS.s('intel_en',$('inEn').value));$('inAuto').checked=!!LS.g('intel_auto',false);$('inAuto').addEventListener('change',armAuto);armAuto();$('inGo').addEventListener('click',()=>load(true));try{$('aiKey').value=localStorage.getItem('intel_ai_key')||'';const m=localStorage.getItem('intel_ai_model');if(m)$('aiModel').value=m}catch(e){}$('aiRun').addEventListener('click',aiRun);['inQ','inKind','inDir','inImp','inDays','inOnlyWatch'].forEach(i=>$(i).addEventListener('input',render));$('inMerge').addEventListener('change',()=>load(true));
   $('inWatch').addEventListener('keydown',e=>{if(e.key==='Enter')load(true)});
-  document.querySelector('.tab[data-tab="intel"]').addEventListener('click',()=>{if(!$('inWatch').value)$('inWatch').value=defaultWatch();load(false)})};
+  const _t=document.querySelector('.tab[data-tab="intel"]');if(_t)_t.addEventListener('click',()=>{if(!$('inWatch').value)$('inWatch').value=defaultWatch();load(false)})};
 init();
 window.__intel={tag,clusterNews,load,mops:loadMops,get events(){return EVENTS}};
 })();
@@ -715,7 +733,7 @@ async function poll(force){const st=$('alStatus');if(!force&&!inSession()){st.te
     if(h.target&&x.price>=h.target){if(push('tgt',h.id,nm,'x','good',`到達目標價 ${n2(h.target)}（現價 ${n2(x.price)}）。你的規則：${h.rule||'（未填）'}`))n++}}
   for(const p of DB.px){const x=q[p.id];if(!x)continue;const hit=p.op==='<='?x.price<=p.price:x.price>=p.price;if(hit){const nm=x.name||'';if(push('px',p.id,nm,p.kind+p.op+p.price,p.kind==='高點'?'good':'bad',`${p.kind}到價：現價 ${n2(x.price)} ${p.op==='<='?'≤':'≥'} ${n2(p.price)}。${p.note||''}`))n++}}
   st.textContent=(live?'即時報價':'⚠ 中繼未連線，僅用最近收盤，無法反映盤中')+'｜'+new Date().toLocaleTimeString('zh-TW',{hour12:false})+'｜本次新增 '+n+' 則';renderLog();render();return n}
-function renderLog(){$('alLog').innerHTML=DB.log.length?DB.log.slice(0,25).map(a=>`<div class="al-item ${a.cls}"><b>${E(a.id)} ${E(a.name||'')}</b> <small>${E(a.date)} ${E(a.t)}</small><div>${E(a.msg)}</div>${a.news&&a.news.length?`<div class="xnote" style="margin:4px 0 0">相關消息：${a.news.map(n=>E(n.t)+'（'+E(n.v)+'）').join('；')}</div>`:'<div class="xnote" style="margin:4px 0 0">相關消息：情報分頁尚未載入此檔，或近 3 日沒有新聞／重訊。</div>'}</div>`).join(''):'<div class="xnote">尚無提醒紀錄。</div>'}
+function renderLog(){$('alLog').innerHTML=DB.log.length?DB.log.slice(0,25).map(a=>`<div class="al-item ${a.cls}"><b>${E(a.id)} ${E(a.name||'')}</b> <small>${E(a.date)} ${E(a.t)}</small><div>${E(a.msg)}</div>${a.news&&a.news.length?`<div class="xnote" style="margin:4px 0 0">相關消息：${a.news.map(n=>E(n.t)+'（'+E(n.v)+'）').join('；')}</div>`:'<div class="xnote" style="margin:4px 0 0">相關消息：新聞情報分頁尚未載入此檔，或近 3 日沒有新聞／重訊。</div>'}</div>`).join(''):'<div class="xnote">尚無提醒紀錄。</div>'}
 let timer=null;const arm=()=>{clearInterval(timer);timer=null;if(DB.set.on){timer=setInterval(()=>poll(false).catch(()=>{}),30000);poll(false).catch(()=>{})}};
 $('alPct').value=DB.set.pct;$('alVol').value=DB.set.vol;$('alConc').value=DB.set.conc;$('alOn').checked=!!DB.set.on;$('alNotify').checked=!!DB.set.notify;$('alSound').checked=!!DB.set.sound;$('alVoice').checked=!!DB.set.voice;save();
 for(const [i,k] of [['alPct','pct'],['alVol','vol'],['alConc','conc']])$(i).addEventListener('change',()=>{const v=+$(i).value;if(v>0){DB.set[k]=v;save();render()}});
@@ -793,7 +811,7 @@ async function build(){const side=state.side;if(!side||side.kind==='fut'||state.
 }
 const p1x=v=>v==null?'—':n2(v);
 function showAI(text,note){const o=$('faAIOut');if(!o)return;o.innerHTML='<div class="ev" style="border-left-color:#8abfff"><div class="eh"><span class="tg off">AI</span><span class="tg warn">含網路搜尋，需自行查證</span>'+(note?'<span>'+E(note)+'</span>':'')+'</div><div class="eb" style="max-height:none;margin-top:8px;color:var(--text);font-size:14px">'+E(text)+'</div></div>'}
-async function aiRun(){const key=(localStorage.getItem('intel_ai_key')||'').trim(),note=$('faAINote'),btn=$('faAI');if(!last){return}if(!key){note.textContent='請先到「情報」分頁填入 Anthropic API 金鑰。';return}
+async function aiRun(){const key=(localStorage.getItem('intel_ai_key')||'').trim(),note=$('faAINote'),btn=$('faAI');if(!last){return}if(!key){note.textContent='請先到「新聞情報」分頁的「來源與設定」填入 Anthropic API 金鑰。';return}
   const model=localStorage.getItem('intel_ai_model')||'claude-haiku-5-5';btn.disabled=true;note.textContent='AI 解讀中（含網路搜尋，可能需要 20–60 秒）…';
   const prompt='你是台股財報分析助理。以下是 '+last.id+' 由 FinMind 取得的財報數字與機械式規則推算（JSON）。請：\\n1. 用 5～8 行白話解讀獲利趨勢、毛利率與營益率變化、現金流與財務體質的重點與風險。\\n2. 用網路搜尋查「公司最近法說會對營運或資本支出的指引」與「法人（券商）對今年與明年的 EPS 預估」，列出你找到的數字與來源名稱；找不到就明講找不到，不要編造。\\n3. 把規則推算與法人預估並列，推算一個合理本益比區間（說明所用的本益比假設）與對應的合理價區間，和目前股價比較。\\n4. 最後用一行說明主要不確定性。不要給買賣建議，使用繁體中文。\\n\\n'+JSON.stringify(last.facts);
   try{const body={model,max_tokens:2500,messages:[{role:'user',content:prompt}],tools:[{type:'web_search_20250305',name:'web_search',max_uses:4}]};
@@ -892,7 +910,7 @@ function render(){const R=ranked();mkChg(R);const bad=RES.filter(r=>r.err||(r.m&
   $('pkOut').querySelectorAll('[data-wl]').forEach(b=>b.addEventListener('click',()=>{let w=[];try{w=idsOf(JSON.parse(LS.g('intel_watch','""'))||'')}catch(e){}if(!w.includes(b.dataset.wl))w.unshift(b.dataset.wl);w=w.slice(0,8);LS.s('intel_watch',JSON.stringify(w.join(',')));const e=$('inWatch');if(e)e.value=w.join(',');b.textContent='已追蹤';b.disabled=true}))}
 /* AI */
 function aiCfg(){const key=(LS.g('intel_ai_key','')||'').trim(),model=LS.g('intel_ai_model','claude-haiku-5-5');return{key,model}}
-async function callAI(prompt,web,maxTok){const {key,model}=aiCfg();if(!key)throw Error('請先到「情報」分頁填入 Anthropic API 金鑰。');
+async function callAI(prompt,web,maxTok){const {key,model}=aiCfg();if(!key)throw Error('請先到「新聞情報」分頁的「來源與設定」填入 Anthropic API 金鑰。');
   const body={model,max_tokens:maxTok,messages:[{role:'user',content:prompt}]};if(web)body.tools=[{type:'web_search_20250305',name:'web_search',max_uses:4}];
   const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw Error((d.error&&d.error.message)||('HTTP '+r.status));
   const text=(d.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('').trim();if(!text)throw Error('AI 沒有回傳文字');return{text,u:d.usage||{}}}
@@ -944,7 +962,7 @@ async function run(force){const note=$('bfNote'),btn=$('bfRun'),key=(LS.g('intel
   const ck='brief_'+day();
   btn.disabled=true;note.textContent='整理資料中…';
   try{const db=window.__pf.db,H=db.holdings||[],ids=[...new Set([...H.map(h=>h.id),...watchIds()])];
-    if(!ids.length)throw Error('追蹤清單與持股都是空的，請先到「情報」填追蹤代碼或到「我的持股」新增。');
+    if(!ids.length)throw Error('追蹤清單與持股都是空的，請先到「新聞情報」的「來源與設定」填追蹤代碼或到「我的持股」新增。');
     if(!window.__intel.events.length){note.textContent='載入情報中…';try{await window.__intel.load(false)}catch(e){}}
     const Q=await window.__pf.quotes(ids),cost=$('bfCost').checked,today=day(),since=new Date(Date.now()-2*864e5).toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'});
     const quotes=ids.map(id=>{const q=Q[id],h=H.find(x=>x.id===id),o={代碼:id,名稱:(h&&h.name)||(q&&q.name)||'',收盤或現價:q?q.price:null,漲跌幅百分比:q&&q.pct!=null?+f1(q.pct):null,資料:q?(q.live?'即時':'最近收盤 '+(q.date||'')):'無資料'};
@@ -968,99 +986,126 @@ window.__brief={run};
 </script>
 
 <script>
-/* ===== 新聞：各大網站最新消息（經中繼取得 RSS／Google 新聞） ===== */
+/* ===== 新聞情報：各大網站頭條＋追蹤個股新聞／重訊／法人／營收（Google 新聞風格） ===== */
 (function(){
 const $=id=>document.getElementById(id),E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={g:(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}},s:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 const SRC=[
- {id:'cnyes',n:'鉅亨網',g:'tw',q:'site:news.cnyes.com',l:'zh'},
- {id:'udn',n:'經濟日報',g:'tw',q:'site:money.udn.com',l:'zh'},
- {id:'ctee',n:'工商時報',g:'tw',q:'site:ctee.com.tw',l:'zh'},
- {id:'ltn',n:'自由財經',g:'tw',q:'site:ec.ltn.com.tw',l:'zh'},
- {id:'cna',n:'中央社財經',g:'tw',q:'site:cna.com.tw 財經 OR 股市',l:'zh'},
- {id:'moneydj',n:'MoneyDJ',g:'tw',q:'site:moneydj.com',l:'zh'},
- {id:'yahoo',n:'Yahoo股市',g:'tw',rss:'https://tw.stock.yahoo.com/rss?category=tw-market'},
- {id:'technews',n:'科技新報',g:'tech',q:'site:technews.tw',l:'zh'},
- {id:'digitimes',n:'DIGITIMES',g:'tech',q:'site:digitimes.com.tw',l:'zh'},
- {id:'reuters',n:'Reuters',g:'intl',q:'site:reuters.com markets OR economy OR stocks',l:'en'},
- {id:'bbg',n:'Bloomberg',g:'intl',q:'site:bloomberg.com markets OR economy OR stocks',l:'en'},
- {id:'cnbc',n:'CNBC',g:'intl',rss:'https://www.cnbc.com/id/100003114/device/rss/rss.html'},
- {id:'mw',n:'MarketWatch',g:'intl',rss:'https://feeds.content.dowjones.io/public/rss/mw_topstories'},
- {id:'nikkei',n:'Nikkei Asia',g:'intl',q:'site:asia.nikkei.com',l:'en'},
- {id:'mops',n:'公司重訊（證交所／櫃買）',g:'mops',mops:true}];
-const GN={tw:'台灣財經',tech:'科技',intl:'國際',kw:'關鍵字',mops:'官方重訊'};
-let ITEMS=[],CL=[],FRESH=new Set(),busy=false,lastAt=0,INFO=null,STAT={},seeded=false,SEEN=new Set(),relayErr=null;
+ {id:'cnyes',n:'鉅亨網',g:'tw',q:'site:news.cnyes.com',l:'zh',dom:'news.cnyes.com'},
+ {id:'udn',n:'經濟日報',g:'tw',q:'site:money.udn.com',l:'zh',dom:'money.udn.com'},
+ {id:'ctee',n:'工商時報',g:'tw',q:'site:ctee.com.tw',l:'zh',dom:'ctee.com.tw'},
+ {id:'ltn',n:'自由財經',g:'tw',q:'site:ec.ltn.com.tw',l:'zh',dom:'ec.ltn.com.tw'},
+ {id:'cna',n:'中央社財經',g:'tw',q:'site:cna.com.tw 財經 OR 股市',l:'zh',dom:'cna.com.tw'},
+ {id:'moneydj',n:'MoneyDJ',g:'tw',q:'site:moneydj.com',l:'zh',dom:'moneydj.com'},
+ {id:'yahoo',n:'Yahoo股市',g:'tw',rss:'https://tw.stock.yahoo.com/rss?category=tw-market',dom:'tw.stock.yahoo.com'},
+ {id:'technews',n:'科技新報',g:'tech',q:'site:technews.tw',l:'zh',dom:'technews.tw'},
+ {id:'digitimes',n:'DIGITIMES',g:'tech',q:'site:digitimes.com.tw',l:'zh',dom:'digitimes.com.tw'},
+ {id:'reuters',n:'Reuters',g:'intl',q:'site:reuters.com markets OR economy OR stocks',l:'en',dom:'reuters.com'},
+ {id:'bbg',n:'Bloomberg',g:'intl',q:'site:bloomberg.com markets OR economy OR stocks',l:'en',dom:'bloomberg.com'},
+ {id:'cnbc',n:'CNBC',g:'intl',rss:'https://www.cnbc.com/id/100003114/device/rss/rss.html',dom:'cnbc.com'},
+ {id:'mw',n:'MarketWatch',g:'intl',rss:'https://feeds.content.dowjones.io/public/rss/mw_topstories',dom:'marketwatch.com'},
+ {id:'nikkei',n:'Nikkei Asia',g:'intl',q:'site:asia.nikkei.com',l:'en',dom:'asia.nikkei.com'}];
+const GL={tw:'台灣財經',tech:'科技',intl:'國際',stock:'追蹤個股',mops:'官方重訊',inst:'三大法人',rev:'月營收',kw:'我的關鍵字'};
+let GEN=[],EVI=[],ITEMS=[],CL=[],FRESH=new Set(),busy=false,lastAt=0,INFO=null,STAT={},seeded=false,SEEN=new Set(),relayErr=null,CAT='',mbusy=false;
 const safeUrl=u=>/^https?:\/\//i.test(u||'')?u:'';
+const hostOf=u=>{try{const h=new URL(u).hostname;return /(^|\.)google\.com$/.test(h)?'':h}catch(e){return''}};
 const norm=s=>String(s).toLowerCase().replace(/[\s　，。、：；！？「」『』（）()\[\]【】《》\-—_|｜·,.:;!?'"“”‘’%％]/g,'');
 const bi=s=>{const o=new Set();for(let i=0;i<s.length-1;i++)o.add(s.slice(i,i+2));return o};
 const jac=(a,b)=>{let i=0;for(const x of a)if(b.has(x))i++;return i/(a.size+b.size-i||1)};
 const hhmm=ts=>new Date(ts).toLocaleTimeString('zh-TW',{hour12:false,hour:'2-digit',minute:'2-digit',timeZone:'Asia/Taipei'});
 const dmd=ts=>new Date(ts).toLocaleDateString('zh-TW',{month:'numeric',day:'numeric',timeZone:'Asia/Taipei'});
+const hue=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return h};
+function rel(it){if(it.dateOnly)return dmd(it.ts);const m=Math.floor((Date.now()-it.ts)/60000);if(m<1)return'剛剛';if(m<60)return m+' 分鐘前';if(m<1440)return Math.floor(m/60)+' 小時前';if(m<4320)return Math.floor(m/1440)+' 天前';return dmd(it.ts)}
 function selected(){return[...document.querySelectorAll('#nwSrc input[data-s]:checked')].map(x=>x.dataset.s)}
 function buildChips(){const saved=LS.g('nw_src','');const on=saved?new Set(saved.split(',')):new Set(SRC.map(s=>s.id));
-  $('nwSrc').innerHTML=SRC.map(s=>`<label title="${E(GN[s.g])}"><input type="checkbox" data-s="${s.id}" ${on.has(s.id)?'checked':''}>${E(s.n)}<span class="muted" id="nws_${s.id}" style="font-size:11px"></span></label>`).join('');
+  $('nwSrc').innerHTML=SRC.map(s=>`<label title="${E(GL[s.g])}"><input type="checkbox" data-s="${s.id}" ${on.has(s.id)?'checked':''}>${E(s.n)}<span class="muted" id="nws_${s.id}" style="font-size:11px"></span></label>`).join('');
   $('nwSrc').addEventListener('change',()=>LS.s('nw_src',selected().join(',')))}
 async function pull(s,days){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),18000);try{
   const url=s.rss?rtBase()+'/rss?u='+encodeURIComponent(s.rss):rtBase()+'/news?q='+encodeURIComponent(s.q)+'&lang='+s.l+'&days='+days;
   const r=await fetch(url,{signal:ac.signal,cache:'no-store'});const j=await r.json();if(!j.ok)throw Error(j.error||'relay');return j.data}finally{clearTimeout(tm)}}
-async function mopsItems(){const r=await window.__intel.mops();if(!r.note.ok&&!r.events.length)throw Error(r.note.msg||'中繼未連線');
-  return r.events.map(e=>{const ts=Date.parse(e.date+'T'+(e.time||'00:00:00')+'+08:00');if(!(ts>0))return null;const hk=e.date+'|'+e.time+'|'+e.stock+'|'+e.title.slice(0,24);
-    return{title:'【重訊】'+(e.name?e.name+'（'+e.stock+'）':e.stock)+' '+e.title,link:'https://mops.twse.com.tw/mops/web/t05sr01_1',ts,site:'公司重訊',pub:'證交所／櫃買重訊',g:'mops',official:true,imp:e.imp,dir:e.dir,key:'mops|'+hk,hk}}).filter(Boolean)}
-let mbusy=false;
-async function refreshMops(){if(busy||mbusy||!lastAt||$('nwMops').value==='off'||!selected().includes('mops'))return;mbusy=true;try{const m=await mopsItems();ITEMS=ITEMS.filter(i=>i.g!=='mops').concat(m).sort((a,b)=>b.ts-a.ts);freshen();render()}catch(e){}finally{mbusy=false}}
-function mk(s,x){const ts=Date.parse(x.date+'T'+(x.time||'00:00:00')+'+08:00');if(!(ts>0))return null;const pub=x.source||s.n;return{title:x.title,link:x.link,ts,site:s.n,pub,g:s.g,key:norm(x.title).slice(0,60)}}
+function mk(s,x){const ts=Date.parse(x.date+'T'+(x.time||'00:00:00')+'+08:00');if(!(ts>0))return null;const pub=x.source||s.n,t=window.__intel.tag(x.title,'');
+  return{title:x.title,link:x.link,ts,pub,pubs:[pub],g:s.g,key:norm(x.title).slice(0,60),imp:t.imp,dir:t.dir,rumor:t.rumor,dom:hostOf(x.sourceUrl)||s.dom,n:1}}
+/* intel 事件 → 統一項目 */
+const KLB={mops:'官方重訊',news:'個股新聞',intl:'國際新聞',inst:'三大法人',rev:'月營收'};
+function evItems(evs){const out=[];for(const e of evs||[]){const ts=Date.parse(e.date+'T'+(e.time||'12:00:00')+'+08:00');if(!(ts>0))continue;
+  const nm=e.name||(INFO&&INFO[e.stock]?INFO[e.stock].name:''),g={mops:'mops',news:'stock',intl:'intl',inst:'inst',rev:'rev'}[e.kind]||'stock',pubs=(e.kind==='inst'||e.kind==='rev')?[KLB[e.kind]]:[...new Set((e.sources||[]).map(s=>s.name))],link=((e.sources||[]).find(s=>s.link)||{}).link||'';
+  const lead=e.stock&&e.kind!=='intl'?(nm?nm+'（'+e.stock+'）':e.stock):'',hk=e.date+'|'+e.time+'|'+e.stock+'|'+(e.title||'').slice(0,24);
+  out.push({title:(e.kind==='mops'?'【重訊】':'')+(lead?lead+' ':'')+(e.zh||e.title),link:e.kind==='mops'?'https://mops.twse.com.tw/mops/web/t05sr01_1':link,ts,dateOnly:!e.time,pub:pubs.slice(0,3).join('、')||KLB[e.kind],pubs:pubs.length?pubs:[KLB[e.kind]],g,
+    key:e.kind==='mops'?'mops|'+hk:'ev|'+[e.kind,e.stock,e.date,(e.title||'').slice(0,40)].join('|'),official:e.kind==='mops',imp:e.imp,dir:e.dir,rumor:!!e.rumor,ev:e,n:e.n||Math.max(1,pubs.length),hk,dom:e.kind==='mops'?'mops.twse.com.tw':hostOf(link),stock:e.stock})}return out}
+function rebuild(){const m=new Map();for(const a of GEN.concat(EVI)){const o=m.get(a.key);if(!o||a.ts>o.ts)m.set(a.key,a)}ITEMS=[...m.values()].sort((a,b)=>b.ts-a.ts)}
 async function load(manual){if(busy)return;const ids=selected(),kw=$('nwKw').value.trim();LS.s('nw_kw',kw);
-  const list=SRC.filter(s=>ids.includes(s.id)&&!(s.mops&&$('nwMops').value==='off')).map(s=>({...s}));if(kw)list.push({id:'kw',n:'關鍵字：'+kw.slice(0,12),g:'kw',q:kw.slice(0,80),l:/[\u4e00-\u9fff]/.test(kw)?'zh':'en'});
-  if(!list.length){$('nwStatus').textContent='請至少勾一個來源。';return}
+  const list=SRC.filter(s=>ids.includes(s.id)).map(s=>({...s}));if(kw)list.push({id:'kw',n:'關鍵字：'+kw.slice(0,12),g:'kw',q:kw.slice(0,80),l:/[\u4e00-\u9fff]/.test(kw)?'zh':'en'});
   busy=true;$('nwGo').disabled=true;$('nwStatus').textContent='更新中…';relayErr=null;const days=+$('nwRange').value>24?3:1;let all=[],done=0,fail=0;STAT={};
   try{if(!INFO&&window.__pick&&window.__pick.info)INFO=await window.__pick.info().catch(()=>null)}catch(e){}
-  const q=list.slice();const worker=async()=>{while(q.length){const s=q.shift();try{const m=s.mops?await mopsItems():(await pull(s,days)).map(x=>mk(s,x)).filter(Boolean);all=all.concat(m);STAT[s.id]=m.length}catch(e){fail++;STAT[s.id]=-1;if(/Failed to fetch|NetworkError|abort/i.test(e.message))relayErr='中繼連不上'}
+  const pI=window.__intel.load(true).catch(()=>{});
+  const q=list.slice();const worker=async()=>{while(q.length){const s=q.shift();try{const m=(await pull(s,days)).map(x=>mk(s,x)).filter(Boolean);all=all.concat(m);STAT[s.id]=m.length}catch(e){fail++;STAT[s.id]=-1;if(/Failed to fetch|NetworkError|abort/i.test(e.message))relayErr='中繼連不上'}
     done++;$('nwStatus').textContent='更新中 '+done+' / '+list.length+'…'}};
-  await Promise.all([worker(),worker(),worker(),worker()]);
+  await Promise.all([worker(),worker(),worker(),worker(),pI]);
   list.forEach(s=>{const e=$('nws_'+s.id);if(e){const v=STAT[s.id];e.textContent=v==null?'':v<0?' ✗':' '+v}});
-  busy=false;$('nwGo').disabled=false;lastAt=Date.now();
-  if(!all.length){$('nwStatus').textContent=(relayErr?'中繼未連線：請執行 run_realtime.bat（或在網址後加 ?rt=你的 Worker 網址）。':'沒有取得任何新聞。')+'（失敗 '+fail+' 個來源）';ITEMS=[];render();return}
-  const seen=new Map();all.forEach(a=>{const o=seen.get(a.key);if(!o||a.ts>o.ts)seen.set(a.key,a)});ITEMS=[...seen.values()].sort((a,b)=>b.ts-a.ts);
+  GEN=all;EVI=evItems(window.__intel.events);rebuild();busy=false;$('nwGo').disabled=false;lastAt=Date.now();
+  if(!ITEMS.length){$('nwStatus').textContent=(relayErr?'中繼未連線：請執行 run_realtime.bat，並按「來源與設定」裡的「測試中繼連線」。':'沒有取得任何新聞。')+'（失敗 '+fail+' 個來源）';render();return}
   freshen();render();
-  $('nwStatus').textContent=ITEMS.length+' 則｜'+(list.length-fail)+' / '+list.length+' 個來源成功'+(fail?'（✗ 表示該來源失敗，可能是來源暫時無回應）':'')+'｜'+new Date().toLocaleTimeString('zh-TW',{hour12:false})}
+  $('nwStatus').textContent=ITEMS.length+' 則｜'+(list.length-fail)+' / '+list.length+' 個新聞來源成功'+(relayErr?'（中繼未連線：目前只有 FinMind 的個股新聞／法人／營收；請啟動 run_realtime.bat）':fail?'（失敗的來源在設定裡標 ✗）':'')+'｜'+new Date().toLocaleTimeString('zh-TW',{hour12:false})}
+async function refreshMops(){if(busy||mbusy||!lastAt)return;mbusy=true;try{const r=await window.__intel.mops();if(!r.note.ok&&!r.events.length)return;EVI=EVI.filter(i=>i.g!=='mops').concat(evItems(r.events.filter(e=>e.kind==='mops')));rebuild();freshen();render()}catch(e){}finally{mbusy=false}}
+window.__nwRefresh=()=>{if(!lastAt)return;EVI=evItems(window.__intel.events);rebuild();render()};
 function loadSeen(){try{const a=JSON.parse(LS.g('nw_seen','null'));if(Array.isArray(a)){SEEN=new Set(a);seeded=true}}catch(e){}}
 function watch(){const ids=new Set();try{(JSON.parse(LS.g('intel_watch','""'))||'').split(/[,\s，、]+/).forEach(x=>/^\d{4,6}[A-Z]?$/i.test(x)&&ids.add(x.toUpperCase()))}catch(e){}try{const j=JSON.parse(LS.g('pf_v1','null'));(j&&j.holdings||[]).forEach(h=>h.id&&ids.add(String(h.id).toUpperCase()))}catch(e){}
   const out=[];ids.forEach(id=>{out.push({id,name:INFO&&INFO[id]?INFO[id].name:''})});return out}
-function related(title,W){return W.filter(w=>title.includes(w.id)||(w.name&&w.name.length>=2&&title.includes(w.name)))}
-function samePubs(it){const b=bi(norm(it.title)),P=new Set([it.pub]);for(const o of ITEMS){if(o===it||Math.abs(o.ts-it.ts)>2*864e5)continue;if(jac(b,bi(norm(o.title)))>=.45)P.add(o.pub)}return P.size}
+function related(it,W){const t=it.title;return W.filter(w=>(it.stock&&it.stock===w.id)||t.includes(w.id)||(w.name&&w.name.length>=2&&t.includes(w.name)))}
+function samePubs(it){const b=bi(norm(it.title)),P=new Set(it.pubs);for(const o of ITEMS){if(o===it||o.official||Math.abs(o.ts-it.ts)>2*864e5)continue;if(jac(b,bi(norm(o.title)))>=.45)o.pubs.forEach(p=>P.add(p))}return P.size}
 function freshen(){const first=!seeded;const W=watch(),alerts=[];
-  let hs=null,hsDirty=false;try{hs=new Set(JSON.parse(localStorage.getItem('intel_hi_seen')||'[]'))}catch(e){hs=new Set()}
-  for(const it of ITEMS){if(SEEN.has(it.key))continue;SEEN.add(it.key);if(first)continue;FRESH.add(it.key);const t=it.official?{dir:it.dir,imp:it.imp}:window.__intel.tag(it.title,'');const rel=related(it.title,W),n=it.official?1:samePubs(it);let dup=false;if(it.official){dup=hs.has(it.hk);if(!dup){hs.add(it.hk);hsDirty=true}}if(!dup&&(t.imp>=2||n>=3||rel.length))alerts.push({it,t,rel,n})}
+  let hs;try{hs=new Set(JSON.parse(localStorage.getItem('intel_hi_seen')||'[]'))}catch(e){hs=new Set()}let hsDirty=false;
+  for(const it of ITEMS){if(SEEN.has(it.key))continue;SEEN.add(it.key);if(first)continue;FRESH.add(it.key);const rel_=related(it,W),n=it.official||it.ev?it.n:samePubs(it);let dup=false;if(it.official){dup=hs.has(it.hk);if(!dup){hs.add(it.hk);hsDirty=true}}
+    const quiet=it.g==='inst'||it.g==='rev';if(!dup&&(it.imp>=2||(!quiet&&(n>=3||rel_.length))))alerts.push({it,rel:rel_,n})}
   if(hsDirty)try{localStorage.setItem('intel_hi_seen',JSON.stringify([...hs].slice(-300)))}catch(e){}
-  seeded=true;LS.s('nw_seen',JSON.stringify([...SEEN].slice(-1500)));
-  if($('nwAlert').checked&&window.__alarm&&alerts.length){for(const a of alerts.slice(0,3))window.__alarm.fire({title:(a.rel.length?'追蹤個股新聞 '+a.rel.map(r=>r.id+(r.name?' '+r.name:'')).join('、'):a.it.official?'重大訊息':a.t.imp>=2?'重大新聞':'多家報導')+(a.t.dir==='bull'?'（利多）':a.t.dir==='bear'?'（利空）':''),body:a.it.title+'（'+a.it.pub+(a.n>1?'等 '+a.n+' 家':'')+'）',url:safeUrl(a.it.link),tag:'nw_'+a.it.key.slice(0,20),level:a.t.dir==='bear'?'bad':a.t.dir==='bull'?'good':'warn',speak:(a.rel.length?a.rel[0].name||a.rel[0].id:a.it.official?'重大訊息':'重大新聞')+'，'+a.it.title.replace('【重訊】','').slice(0,40)})}}
-function view(){const q=$('nwQ').value.trim().toLowerCase(),g=$('nwGroup').value,rg=+$('nwRange').value*3600e3,dir=$('nwDir').value,only=$('nwOnly').checked,now=Date.now(),W=watch();
-  const mm=$('nwMops').value;let rows=ITEMS.filter(it=>now-it.ts<=rg&&(!g||it.g===g)&&!(it.official&&mm==='off')&&(!q||it.title.toLowerCase().includes(q)||it.pub.toLowerCase().includes(q))).map(it=>({it,t:it.official?{dir:it.dir,imp:it.imp,rumor:false}:window.__intel.tag(it.title,''),rel:related(it.title,W)}));
-  rows=rows.filter(r=>!(r.it.official&&mm==='key')||r.t.imp>=1||r.rel.length);
-  if(dir)rows=rows.filter(r=>r.t.dir===dir);if(only)rows=rows.filter(r=>r.rel.length);return rows}
-function cluster(rows,merge){if(!merge)return rows.map(r=>({lead:r,subs:[r]}));const cs=[];for(const r of rows){const b=bi(norm(r.it.title));let hit=null;for(const c of cs){if(c.lead.it.official||r.it.official||Math.abs(c.lead.it.ts-r.it.ts)>2*864e5)continue;if(jac(c.bs,b)>=.45){hit=c;break}}if(hit)hit.subs.push(r);else cs.push({lead:r,subs:[r],bs:b})}return cs}
-function render(){const rows=view();CL=cluster(rows,$('nwMerge').checked);
-  if(!ITEMS.length){$('nwList').innerHTML='';return}
-  if(!CL.length){$('nwList').innerHTML='<div class="xnote">目前條件下沒有新聞，可放寬時間範圍或類別。</div>';return}
-  $('nwList').innerHTML=CL.slice(0,120).map(c=>{const r=c.lead,it=r.it,pubs=[...new Set(c.subs.map(s=>s.it.pub))],fresh=c.subs.some(s=>FRESH.has(s.it.key)),u=safeUrl(it.link);
-    const tg=[];if(fresh)tg.push('<span class="tg hi">新</span>');if(r.t.imp>=2)tg.push('<span class="tg hi">重要度 高</span>');else if(r.t.imp===1)tg.push('<span class="tg">重要度 中</span>');
-    if(r.t.dir==='bull')tg.push('<span class="tg bull">▲ 利多</span>');else if(r.t.dir==='bear')tg.push('<span class="tg bear">▼ 利空</span>');if(r.t.rumor)tg.push('<span class="tg warn">傳聞字眼</span>');
-    const rel=[...new Map(c.subs.flatMap(s=>s.rel).map(x=>[x.id,x])).values()];if(rel.length)tg.push('<span class="tg off">追蹤：'+E(rel.map(x=>x.id+(x.name?' '+x.name:'')).join('、'))+'</span>');
-    if(pubs.length>1)tg.push('<span class="tg off">'+pubs.length+' 家報導</span>');if(it.official)tg.unshift('<span class="tg bull">官方重訊</span>');tg.push('<span class="tg">規則</span>');
-    const more=c.subs.length>1?'<details style="margin-top:4px"><summary class="muted" style="cursor:pointer;font-size:12px">同一事件 '+c.subs.length+' 則</summary>'+c.subs.map(s=>'<div style="font-size:13px;margin:2px 0">・'+(safeUrl(s.it.link)?'<a href="'+E(safeUrl(s.it.link))+'" target="_blank" rel="noopener noreferrer">'+E(s.it.title)+'</a>':E(s.it.title))+' <span class="muted">（'+E(s.it.pub)+' '+hhmm(s.it.ts)+'）</span></div>').join('')+'</details>':'';
-    return `<div class="ev" style="${r.t.dir==='bull'?'border-left-color:var(--aqua)':r.t.dir==='bear'?'border-left-color:var(--red)':''}"><div class="eh"><span>${dmd(it.ts)} ${hhmm(it.ts)}</span>${tg.join('')}<span class="muted">${E(pubs.slice(0,4).join('、'))}${pubs.length>4?' 等':''}</span></div><div style="margin-top:4px;font-size:15px">${u?'<a href="'+E(u)+'" target="_blank" rel="noopener noreferrer" style="color:var(--text)">'+E(it.title)+'</a>':E(it.title)}</div>${more}</div>`}).join('')+(CL.length>120?'<div class="xnote">只顯示最新 120 則，請用搜尋或篩選縮小範圍。</div>':'')}
-async function ai(){const note=$('nwAINote'),key=(LS.g('intel_ai_key','')||'').trim(),model=LS.g('intel_ai_model','claude-haiku-5-5');if(!key){note.textContent='請先到「情報」分頁填入 Anthropic API 金鑰。';return}
+  seeded=true;LS.s('nw_seen',JSON.stringify([...SEEN].slice(-2000)));
+  if($('nwAlert').checked&&window.__alarm&&alerts.length){for(const a of alerts.slice(0,3)){const t=a.it;window.__alarm.fire({title:(a.rel.length?'追蹤個股 '+a.rel.map(r=>r.id+(r.name?' '+r.name:'')).join('、'):t.official?'重大訊息':t.imp>=2?'重大新聞':'多家報導')+(t.dir==='bull'?'（利多）':t.dir==='bear'?'（利空）':''),body:t.title.replace('【重訊】','')+'（'+t.pub+(a.n>1&&!t.official?'等 '+a.n+' 家':'')+'）',url:safeUrl(t.link),tag:'nw_'+t.key.slice(0,20),level:t.dir==='bear'?'bad':t.dir==='bull'?'good':'warn',speak:(a.rel.length?a.rel[0].name||a.rel[0].id:t.official?'重大訊息':'重大新聞')+'，'+t.title.replace('【重訊】','').slice(0,40)})}}}
+function view(){const q=$('nwQ').value.trim().toLowerCase(),rg=+$('nwRange').value*3600e3,dir=$('nwDir').value,only=$('nwOnly').checked,mm=$('nwMops').value,now=Date.now(),W=watch();
+  let rows=ITEMS.filter(it=>(!CAT||it.g===CAT)&&(CAT==='rev'||(it.dateOnly?now-it.ts<=rg+12*3600e3:now-it.ts<=rg))&&!(it.official&&mm==='off')&&(!dir||it.dir===dir)&&(!q||it.title.toLowerCase().includes(q)||it.pub.toLowerCase().includes(q))).map(it=>({it,rel:related(it,W)}));
+  rows=rows.filter(r=>!(r.it.official&&mm==='key')||r.it.imp>=1||r.rel.length);if(only)rows=rows.filter(r=>r.rel.length);return rows}
+function cluster(rows,merge){const cs=[];for(const r of rows){const noM=!merge||r.it.official||r.it.g==='inst'||r.it.g==='rev';const b=noM?null:bi(norm(r.it.title));let hit=null;
+  if(!noM)for(const c of cs){if(!c.bs||Math.abs(c.lead.it.ts-r.it.ts)>2*864e5)continue;if(jac(c.bs,b)>=.45){hit=c;break}}
+  if(hit)hit.subs.push(r);else cs.push({lead:r,subs:[r],bs:b})}return cs}
+function badge(it,big){const h=hue(it.pub),p=(it.pub||'?').trim()[0]||'?',dom=$('nwIcons').checked&&it.dom?it.dom:'';
+  return `<span class="nwi" style="--h:${h}${big?';width:28px;height:28px':''}">${E(p)}${dom?`<img class="nwf" loading="lazy" referrerpolicy="no-referrer" alt="" onerror="this.remove()" src="https://www.google.com/s2/favicons?domain=${E(dom)}&sz=64">`:''}</span>`}
+function tagsOf(c){const r=c.lead,it=r.it,pubs=[...new Set(c.subs.flatMap(s=>s.it.pubs))],n=it.official||it.ev?it.n:pubs.length,tg=[];
+  if(c.subs.some(s=>FRESH.has(s.it.key)))tg.push('<span class="nwnew">新</span>');
+  if(it.imp>=2)tg.push('<span class="tg hi">重要度 高</span>');else if(it.imp===1)tg.push('<span class="tg">重要度 中</span>');
+  if(it.dir==='bull')tg.push('<span class="tg bull">▲ 利多</span>');else if(it.dir==='bear')tg.push('<span class="tg bear">▼ 利空</span>');
+  const ver=it.ev?it.ev.verify:(it.official?'官方':n>=2?'多方報導':'未證實');tg.push('<span class="tg '+(ver==='官方'?'off':ver==='未證實'?'warn':'')+'">'+E(ver)+'</span>');
+  if(it.rumor)tg.push('<span class="tg warn">傳聞用語</span>');
+  const rl=[...new Map(c.subs.flatMap(s=>s.rel).map(x=>[x.id,x])).values()];if(rl.length)tg.push('<span class="tg off">追蹤：'+E(rl.map(x=>x.id+(x.name?' '+x.name:'')).join('、'))+'</span>');
+  if(it.g!=='tw'||true)tg.push('<span class="tg rule">'+E(it.g==='kw'?'關鍵字':GL[it.g]||'')+'</span>');
+  tg.push('<span class="tg '+(it.ev&&it.ev.ai?'off':'rule')+'">'+(it.ev&&it.ev.ai?'AI':'規則')+'</span>');return{tg,pubs,n}}
+function extra(c){const it=c.lead.it,e=it.ev,o=[];if(e){if(e.zh)o.push('<div class="nwx">原文：'+E(e.title)+'</div>');if(e.chain)o.push('<div class="nwx" style="color:var(--gold)">可能影響的台灣供應鏈：'+E(e.chain)+'</div>');if(e.summary)o.push('<div class="nwx"><b>AI 重點：</b>'+E(e.summary)+'</div>');if(e.body)o.push('<details><summary>展開內文</summary><div>'+E(e.body)+'</div></details>')}
+  if(c.subs.length>1)o.push('<details><summary>同一事件 '+c.subs.length+' 則</summary>'+c.subs.map(s=>'<div>・'+(safeUrl(s.it.link)?'<a href="'+E(safeUrl(s.it.link))+'" target="_blank" rel="noopener noreferrer">'+E(s.it.title)+'</a>':E(s.it.title))+'（'+E(s.it.pub)+' '+rel(s.it)+'）</div>').join('')+'</details>');return o.join('')}
+function titleHtml(it){const u=safeUrl(it.link);return u?`<a class="nwt" href="${E(u)}" target="_blank" rel="noopener noreferrer">${E(it.title)}</a>`:`<span class="nwt">${E(it.title)}</span>`}
+function row(c){const it=c.lead.it,t=tagsOf(c);return `<article class="nwc"><div class="nws">${badge(it)}<span>${E(t.pubs.slice(0,2).join('、'))}${t.pubs.length>2?' 等':''}</span></div>${titleHtml(it)}<div class="nwm"><span>${rel(it)}</span>${t.tg.join('')}</div>${extra(c)}</article>`}
+function leadCard(c){const it=c.lead.it,t=tagsOf(c);return `<article class="nwc nwlead" style="--h:${hue(it.pub)}"><div class="nwcover"><span class="big">${E((it.pub||'?')[0])}</span>${badge(it,true)}<span>${E(t.pubs.slice(0,3).join('、'))}${t.n>1&&!it.official?'｜'+t.n+' 家報導':''}</span></div>${titleHtml(it)}<div class="nwm"><span>${rel(it)}</span>${t.tg.join('')}</div>${extra(c)}</article>`}
+function render(){const rows=view();CL=cluster(rows,$('nwMerge').checked);const F=$('nwFocus'),L=$('nwList');
+  if(!ITEMS.length){F.innerHTML='';L.innerHTML='';return}
+  if(!CL.length){F.innerHTML='';L.innerHTML='<div class="xnote">目前條件下沒有項目，可放寬時間範圍、類別或重訊顯示範圍。</div>';return}
+  const now=Date.now(),cand=CL.filter(c=>now-c.lead.it.ts<6*3600e3&&!c.lead.it.dateOnly&&c.lead.it.g!=='inst'&&c.lead.it.g!=='rev'),pool=cand.length?cand:CL;
+  const sc=c=>c.lead.it.imp*1000+(new Set(c.subs.flatMap(s=>s.it.pubs)).size)*100+(c.lead.it.official?50:0)+(c.lead.rel.length?200:0)-(now-c.lead.it.ts)/3.6e6;
+  const lead=pool.slice().sort((a,b)=>sc(b)-sc(a))[0],rest=CL.filter(c=>c!==lead),side=rest.slice(0,3),more=rest.slice(3,123);
+  F.innerHTML='<div class="nwfocus"><div>'+leadCard(lead)+'</div><div class="nwside">'+side.map(row).join('')+'</div></div>';
+  L.innerHTML=(more.length?'<div class="nwsec">最新消息 <span>›</span></div><div class="nwgrid">'+more.map(row).join('')+'</div>':'')+(rest.length>123?'<div class="xnote">只顯示最新 123 則，請用搜尋、類別或時間範圍縮小。</div>':'');
+}
+async function ai(){const note=$('nwAINote'),key=(LS.g('intel_ai_key','')||'').trim(),model=LS.g('intel_ai_model','claude-haiku-5-5');if(!key){note.textContent='請先填入上方 Anthropic API 金鑰並按一次「AI 逐則分析」，或在這裡的金鑰欄輸入。';return}
   const rows=CL.slice(0,40);if(!rows.length){note.textContent='目前沒有新聞可整理。';return}$('nwAI').disabled=true;note.textContent='AI 整理中…';
-  try{const data=rows.map(c=>({標題:c.lead.it.title,來源:[...new Set(c.subs.map(s=>s.it.pub))].slice(0,4),時間:dmd(c.lead.it.ts)+' '+hhmm(c.lead.it.ts),報導家數:new Set(c.subs.map(s=>s.it.pub)).size}));
-    const prompt='你是台股資訊整理助理。以下是各大網站最新新聞標題（JSON）。請只依標題與來源，用繁體中文整理：\n1. 【重點】3～5 條最值得注意的事（每條 40 字內，註明有幾家報導）\n2. 【對台股可能的影響】2～3 行，只說可能影響的產業或題材，不要給買賣建議、不要編造標題以外的細節\n3. 【需要查證】單一來源或傳聞字眼的項目\n\n'+JSON.stringify(data);
+  try{const data=rows.map(c=>({標題:c.lead.it.title,類別:GL[c.lead.it.g],來源:[...new Set(c.subs.flatMap(s=>s.it.pubs))].slice(0,4),時間:c.lead.it.dateOnly?dmd(c.lead.it.ts):dmd(c.lead.it.ts)+' '+hhmm(c.lead.it.ts),報導家數:new Set(c.subs.flatMap(s=>s.it.pubs)).size}));
+    const prompt='你是台股資訊整理助理。以下是各大網站最新新聞標題、公司重訊與法人資訊（JSON）。請只依標題與來源，用繁體中文整理：\n1. 【重點】3～5 條最值得注意的事（每條 40 字內，註明有幾家報導）\n2. 【對台股可能的影響】2～3 行，只說可能影響的產業或題材，不要給買賣建議、不要編造標題以外的細節\n3. 【需要查證】單一來源或傳聞字眼的項目\n\n'+JSON.stringify(data);
     const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model,max_tokens:1500,messages:[{role:'user',content:prompt}]})});const d=await r.json();if(!r.ok)throw Error((d.error&&d.error.message)||('HTTP '+r.status));
     const text=(d.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('').trim();if(!text)throw Error('AI 沒有回傳文字');const u=d.usage||{};
     $('nwAIOut').innerHTML='<div class="ev" style="border-left-color:#8abfff"><div class="eh"><span class="tg off">AI</span><span class="tg warn">只依標題整理，需自行查證</span></div><div class="eb" style="max-height:none;margin-top:8px;color:var(--text);font-size:14px;white-space:pre-wrap">'+E(text)+'</div></div>';note.textContent='完成。用量 輸入 '+(u.input_tokens||'?')+'／輸出 '+(u.output_tokens||'?')+' tokens。'}
   catch(e){note.textContent='失敗：'+e.message}finally{$('nwAI').disabled=false}}
 function init(){buildChips();loadSeen();$('nwKw').value=LS.g('nw_kw','');
+  try{if($('inAuto').checked){$('inAuto').checked=false;$('inAuto').dispatchEvent(new Event('change'))}}catch(e){}
   $('nwGo').addEventListener('click',()=>load(true));$('nwRead').addEventListener('click',()=>{FRESH.clear();render()});$('nwAI').addEventListener('click',ai);
-  $('nwMops').value=LS.g('nw_mops','key');$('nwMops').addEventListener('change',()=>{LS.s('nw_mops',$('nwMops').value);if($('nwMops').value!=='off'&&!ITEMS.some(i=>i.g==='mops'))refreshMops();else render()});
-  ['nwQ','nwGroup','nwDir','nwOnly','nwMerge'].forEach(i=>$(i).addEventListener(i==='nwQ'?'input':'change',render));$('nwRange').addEventListener('change',()=>{if(+$('nwRange').value>24&&Date.now()-lastAt>0)load(false);else render()});
+  $('nwPills').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(!b)return;CAT=b.dataset.c;document.querySelectorAll('#nwPills button').forEach(x=>x.classList.toggle('on',x===b));render()});
+  $('nwMops').value=LS.g('nw_mops','key');$('nwMops').addEventListener('change',()=>{LS.s('nw_mops',$('nwMops').value);render()});
+  $('nwIcons').checked=LS.g('nw_icons','1')==='1';$('nwIcons').addEventListener('change',()=>{LS.s('nw_icons',$('nwIcons').checked?'1':'0');render()});
+  ['nwQ','nwDir','nwOnly','nwMerge'].forEach(i=>$(i).addEventListener(i==='nwQ'?'input':'change',render));$('nwRange').addEventListener('change',()=>{if(+$('nwRange').value>24&&Date.now()-lastAt>0)load(false);else render()});
   $('nwAlert').checked=LS.g('nw_alert','1')==='1';$('nwAlert').addEventListener('change',()=>LS.s('nw_alert',$('nwAlert').checked?'1':'0'));
   try{$('nwSys').checked=!!(JSON.parse(LS.g('alarm_cfg','{}')).notify)&&typeof Notification!=='undefined'&&Notification.permission==='granted'}catch(e){}
   $('nwSys').addEventListener('change',async()=>{const on=$('nwSys').checked;if(on){if(typeof Notification==='undefined'){$('nwStatus').textContent='這個瀏覽器不支援系統通知。';$('nwSys').checked=false;return}
@@ -1072,9 +1117,11 @@ function init(){buildChips();loadSeen();$('nwKw').value=LS.g('nw_kw','');
     const r=await hit('/rss'),n=await hit('/news'),m=await hit('/mops');
     st.textContent=(r===404||n===404||m===404)?'中繼有連上，但是舊版（缺少 '+[r===404&&'/rss',n===404&&'/news',m===404&&'/mops'].filter(Boolean).join('、')+'）。請關掉 run_realtime.bat 視窗後重新雙擊開啟，讓它載入新版 realtime_proxy.py。':'中繼正常（/health、/mops、/news、/rss 都有回應）。若個別來源仍是 ✗，是那個網站暫時沒回應。'});
   $('nwTest').addEventListener('click',()=>{if(!window.__alarm)return;window.__alarm.fire({title:'重大新聞（測試）',body:'這是測試通知：重大新聞出現時會像這樣提醒你。',url:location.href,level:'warn',speak:'這是新聞提醒測試'});$('nwStatus').textContent='已送出測試。'+(window.__alarm.cfg().notify?'':'（尚未開啟系統通知，只有鈴聲／語音）')});
-  document.querySelector('.tab[data-tab="news"]').addEventListener('click',()=>{if(!ITEMS.length&&!busy)load(false)});if(LS.g('nw_alert','1')==='1')setTimeout(()=>{if(!ITEMS.length&&!busy)load(false)},4000);
-  setInterval(()=>{const act=document.getElementById('view-news').classList.contains('active')&&!document.hidden;if(lastAt&&(($('nwAlert').checked)||(act&&$('nwAuto').checked)))refreshMops()},60000);
-  setInterval(()=>{if(busy||Date.now()-lastAt<180e3)return;const act=document.getElementById('view-news').classList.contains('active')&&!document.hidden;if(($('nwAuto').checked&&act)||($('nwAlert').checked&&ITEMS.length>0)||($('nwAlert').checked&&lastAt>0&&Date.now()-lastAt>=600e3))load(false)},20000)}
+  document.querySelector('.tab[data-tab="news"]').addEventListener('click',()=>{if(window.__intel.init)window.__intel.init();if(!lastAt&&!busy)load(false);else render()});
+  setInterval(()=>{if(lastAt&&(($('nwAlert').checked)||(document.getElementById('view-news').classList.contains('active')&&!document.hidden&&$('nwAuto').checked)))refreshMops()},60000);
+  setInterval(()=>{if(busy||Date.now()-lastAt<180e3)return;const act=document.getElementById('view-news').classList.contains('active')&&!document.hidden;if(($('nwAuto').checked&&act)||($('nwAlert').checked&&ITEMS.length>0)||($('nwAlert').checked&&lastAt>0&&Date.now()-lastAt>=600e3))load(false)},20000);
+  setInterval(()=>{if(document.getElementById('view-news').classList.contains('active')&&CL.length)render()},60000);
+  if(LS.g('nw_alert','1')==='1')setTimeout(()=>{if(!lastAt&&!busy){if(window.__intel.init)window.__intel.init();load(false)}},4000)}
 init();
 window.__news={load,get items(){return ITEMS},get clusters(){return CL}};
 })();
