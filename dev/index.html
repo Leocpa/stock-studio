@@ -90,6 +90,8 @@ window.ownerReady=(async()=>{const H='8577453386269d5d1f1a639bf1aa31cdb3118a7491
 <div class="field"><label for="inDays">範圍</label><select id="inDays"><option value="3">近 3 日</option><option value="7" selected>近 7 日</option><option value="14">近 14 日</option><option value="30">近 30 日</option></select></div></div>
 <div class="field" style="margin:6px 0"><label for="inEn">國際新聞關鍵字（英文，逗號分隔，最多 3 組；經本機中繼向 Google 新聞查詢）</label><input id="inEn" placeholder="TSMC supply chain, semiconductor export controls"></div><div class="intel-chk"><label><input type="checkbox" id="inMerge" checked>合併同一事件（相似新聞標題）</label><label><input type="checkbox" id="inOnlyWatch" checked>官方重訊只顯示追蹤代碼</label><label><input type="checkbox" id="inAuto">自動更新（每 5 分鐘，網頁開著才有效；全市場「高」重要度重訊會響鈴通知）</label><button class="btn" id="inGo" style="margin-left:auto">更新情報</button></div>
 <div class="owner-only intel-ai"><div class="pf-form"><div class="field"><label for="aiKey">Anthropic API 金鑰（只存在這個瀏覽器）</label><input id="aiKey" type="password" autocomplete="off" placeholder="sk-ant-…"></div><div class="field"><label for="aiModel">模型</label><select id="aiModel"><option value="claude-haiku-5-5">Claude Haiku 5.5（較省）</option><option value="claude-sonnet-5-5">Claude Sonnet 5.5</option></select></div><div class="field"><label>&nbsp;</label><button class="btn primary" id="aiRun" style="width:100%">AI 分析目前列表（最多 25 則）</button></div></div><div class="xnote" id="aiNote">呼叫依你的金鑰計費；分析過的項目會快取在瀏覽器，不重複扣費。AI 只依列表上的標題、內文與來源數判斷，不會自行上網查證。</div></div>
+<div class="owner-only intel-ai" id="bfBox"><div class="subhead" style="margin-top:0">每日 AI 簡報（擁有者）</div><p class="muted" style="margin:0 0 6px">把今天的追蹤清單／持股漲跌、近 2 日重要情報、AI 選股掃描前段班整理成一份短簡報。使用上方金鑰，呼叫依你的金鑰計費；同一天產生過會直接用快取。</p>
+<div class="intel-chk"><button class="btn primary" id="bfRun">產生今日簡報</button><label><input type="checkbox" id="bfCost">包含我的持股成本與損益（會送給 Anthropic）</label><label><input type="checkbox" id="bfWeb">上網查今日大盤與國際重點（較貴較慢）</label><button class="btn outline" id="bfCopy" style="display:none">複製</button><span class="xnote" id="bfNote"></span></div><div id="bfOut"></div></div>
 <div class="xnote" id="inStatus">按「更新情報」載入。</div><div id="inList"></div></div>
 <div class="tabview" id="view-pf"><div class="eyebrow">PORTFOLIO &amp; DISCIPLINE</div><h3 style="margin:5px 0 4px">我的持股與投資紀律</h3>
 <p class="muted" style="margin:0 0 6px">資料只存在這個瀏覽器（localStorage），不會上傳；換瀏覽器請用最下方「匯出／匯入」。價格優先用即時報價（需本機中繼），否則用 FinMind 最近收盤。提醒與試算僅為紀律輔助，不是投資建議。</p>
@@ -120,7 +122,7 @@ window.ownerReady=(async()=>{const H='8577453386269d5d1f1a639bf1aa31cdb3118a7491
 <p class="muted" style="margin:0 0 6px">先在你指定的候選池裡，用日 K、三大法人、月營收與本益比<b>機械式打分排序</b>（誰高誰低、為什麼，都看得到算式）；擁有者可再讓 AI 從前段班精選、說明並列出進出條件，或依主題上網找候選股。結果是「研究優先順序」，<b>不是買賣建議</b>。</p>
 <div class="pf-form"><div class="field"><label for="pkPreset">候選池來源</label><select id="pkPreset"></select></div><div class="field"><label for="pkInd">依產業帶入（取前 40 檔）</label><select id="pkInd"><option value="">載入產業中…</option></select></div><div class="field"><label for="pkStyle">選股風格</label><select id="pkStyle"><option value="bal">均衡</option><option value="mom">趨勢動能</option><option value="val">價值／股息</option><option value="chip">籌碼法人</option></select></div><div class="field"><label>&nbsp;</label><button class="btn primary" id="pkScan" style="width:100%">規則掃描</button></div></div>
 <div class="field"><label for="pkIds">候選代碼（逗號分隔，最多 40 檔；可直接修改）</label><textarea id="pkIds" class="code" rows="2" placeholder="2330,2317,2454"></textarea></div>
-<div class="intel-chk"><label><input type="checkbox" id="pkRev" checked>含月營收年增率（每檔多 1 次請求）</label><button class="btn outline" id="pkStop" style="display:none">停止</button><span class="xnote" id="pkStatus">每檔約 3–4 次 FinMind 請求；未填 token 時一小時額度有限，40 檔請分開掃。30 分鐘內重掃同一檔會用快取。</span></div>
+<div class="intel-chk"><label><input type="checkbox" id="pkRev" checked>含月營收年增率（每檔多 1 次請求）</label><label>排名對照基準 <select id="pkBase" style="width:auto;min-width:150px"></select></label><button class="btn outline" id="pkStop" style="display:none">停止</button><span class="xnote" id="pkStatus">每檔約 3–4 次 FinMind 請求；未填 token 時一小時額度有限，40 檔請分開掃。30 分鐘內重掃同一檔會用快取。</span></div>
 <div id="pkOut"></div>
 <div class="owner-only"><div class="subhead">AI 選股（擁有者）</div><p class="muted" style="margin:0 0 6px">使用「情報」分頁填入的 Anthropic 金鑰；呼叫依你的金鑰計費。AI 只能依上表的數字判斷、不得自行編造數字；「依主題找候選」會上網搜尋，代碼請以掃描結果確認。</p>
 <div class="pf-form"><div class="field"><label for="pkTheme">主題（找候選股用）</label><input id="pkTheme" placeholder="例如：AI 伺服器散熱、高股息低波動、CoWoS 設備"></div><div class="field"><label for="pkTop">精選範圍（取規則分數前 N 檔）</label><input id="pkTop" type="number" min="3" max="20" value="12"></div><div class="field"><label>&nbsp;</label><button class="btn" id="pkAiFind" style="width:100%">AI 依主題找候選</button></div><div class="field"><label>&nbsp;</label><button class="btn primary" id="pkAiPick" style="width:100%">AI 精選前段班</button></div></div>
@@ -809,6 +811,14 @@ const PRESETS={'示範：權值股':'2330,2317,2454,2308,2881,2882,2891,2412,230
 const STY={bal:{trend:.3,chips:.25,growth:.25,value:.2},mom:{trend:.5,chips:.25,growth:.25,value:0},val:{trend:.15,chips:.15,growth:.2,value:.5},chip:{trend:.3,chips:.5,growth:.2,value:0}};
 const STYN={bal:'均衡',mom:'趨勢動能',val:'價值／股息',chip:'籌碼法人'};
 let INFO=null,RES=[],busy=false,stopFlag=false;
+const tot=(P,style)=>{const W=STY[style];let tw=0,t=0;for(const k of Object.keys(W)){if(P[k]!=null&&W[k]>0){tw+=W[k];t+=W[k]*P[k]}}return tw?t/tw:null};
+function hist(){try{const j=JSON.parse(LS.g('pk_hist','[]'));return Array.isArray(j)?j:[]}catch(e){return[]}}
+function snapSave(){const R=ranked();if(R.length<3)return;const H=hist(),o={};R.forEach(x=>{o[x.id]={p:x.m.price,P:x.s.P}});const snap={t:Date.now(),ids:o},last=H[H.length-1];
+  if(last&&snap.t-last.t<10*60e3)H[H.length-1]=snap;else H.push(snap);LS.s('pk_hist',JSON.stringify(H.slice(-12)))}
+function baseOpts(){const H=hist().slice(0,-1).reverse(),sel=$('pkBase'),cur=sel.value;
+  sel.innerHTML=H.length?H.map((h,i)=>`<option value="${h.t}">${new Date(h.t).toLocaleString('zh-TW',{hour12:false,month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}｜${Object.keys(h.ids).length} 檔</option>`).join(''):'<option value="">（尚無，下次掃描後可對照）</option>';
+  if(cur&&[...sel.options].some(o=>o.value===cur))sel.value=cur}
+function baseSnap(){const v=$('pkBase').value;return v?hist().find(h=>String(h.t)===v):null}
 const idsOf=s=>[...new Set(String(s||'').split(/[,\s，、;；\n]+/).map(x=>x.trim().toUpperCase()).filter(x=>/^\d{4,6}[A-Z]?$/.test(x)))];
 function mine(){let a=[];try{a=a.concat(idsOf(JSON.parse(LS.g('intel_watch','""'))||''))}catch(e){}try{const j=JSON.parse(LS.g('pf_v1','null'));if(j&&j.holdings)a=a.concat(j.holdings.map(h=>h.id))}catch(e){}return[...new Set(a)]}
 /* 名稱／產業 */
@@ -854,16 +864,21 @@ async function scan(){if(busy)return;const ids=idsOf($('pkIds').value);if(!ids.l
   try{await loadInfo()}catch(e){}
   const q=list.slice();const worker=async()=>{while(q.length&&!stopFlag&&!limit){const id=q.shift();try{const m=await one(id,withRev);RES.push({id,m})}catch(e){if(/402|limit|upper|too many|429/i.test(e.message)){limit=true;RES.push({id,err:'額度用完'})}else RES.push({id,err:e.message})}
       done++;$('pkStatus').textContent='掃描中 '+done+' / '+list.length+'…';render()}};
-  await Promise.all([worker(),worker()]);busy=false;$('pkScan').disabled=false;$('pkStop').style.display='none';
+  await Promise.all([worker(),worker()]);busy=false;$('pkScan').disabled=false;$('pkStop').style.display='none';snapSave();baseOpts();
   $('pkStatus').textContent=(limit?'FinMind 請求額度用完，已停止（填入 token 可提高上限，或稍後再掃）。':stopFlag?'已停止。':'完成。')+' 共 '+RES.filter(r=>r.m&&!r.m.err).length+' 檔有資料｜'+new Date().toLocaleTimeString('zh-TW',{hour12:false});
   if(ids.length>MAXN)$('pkStatus').textContent+='｜候選超過 '+MAXN+' 檔，只掃前 '+MAXN+' 檔。';render()}
 function ranked(){const st=$('pkStyle').value;return RES.filter(r=>r.m&&!r.m.err).map(r=>{const s=score(r.m,st);return{id:r.id,m:r.m,s}}).filter(x=>x.s.total!=null).sort((a,b)=>b.s.total-a.s.total)}
 const nm=id=>INFO&&INFO[id]?INFO[id].name:'',ind=id=>INFO&&INFO[id]?INFO[id].ind:'';
 const bar=(v)=>v==null?'<span class="muted">—</span>':`<span title="${f1(v)}" style="display:inline-block;min-width:34px">${Math.round(v)}</span>`;
-function render(){const R=ranked(),bad=RES.filter(r=>r.err||(r.m&&r.m.err));
+let CHG=null;
+function chg(x){if(!CHG)return'<span class="muted">—</span>';const b=CHG.B.ids[x.id];if(!b)return'<span class="tg warn">NEW</span>';const bt=tot(b.P,CHG.st);if(bt==null)return'—';const dr=CHG.rb[x.id]-CHG.rc[x.id],ds=x.s.total-bt;
+  if(!dr&&Math.abs(ds)<.5)return'<span class="muted">—</span>';return`<span style="color:${dr>0||(!dr&&ds>0)?'var(--aqua)':'var(--red)'}">${dr>0?'▲'+dr:dr<0?'▼'+(-dr):'＝'}</span> <span class="muted" style="font-size:11px">${ds>=0?'+':''}${f1(ds)}</span>`}
+function mkChg(R){CHG=null;const B=baseSnap();if(!B)return;const st=$('pkStyle').value,I=R.filter(x=>B.ids[x.id]&&tot(B.ids[x.id].P,st)!=null);if(I.length<3)return;
+  const rc={},rb={};I.forEach((x,i)=>rc[x.id]=i+1);I.slice().sort((a,b)=>tot(B.ids[b.id].P,st)-tot(B.ids[a.id].P,st)).forEach((x,i)=>rb[x.id]=i+1);CHG={B,st,rc,rb}}
+function render(){const R=ranked();mkChg(R);const bad=RES.filter(r=>r.err||(r.m&&r.m.err));
   if(!R.length&&!bad.length){$('pkOut').innerHTML='';return}
-  let h='';if(R.length){h+=`<div class="xnote" style="margin-top:8px">風格：${STYN[$('pkStyle').value]}｜依總分排序（切換風格不用重掃）</div><div class="tablewrap"><table><thead><tr><th>#</th><th>代碼／名稱</th><th class="num">總分</th><th class="num">趨勢</th><th class="num">籌碼</th><th class="num">成長</th><th class="num">估值</th><th class="num">收盤</th><th>為什麼</th><th>留意</th><th></th></tr></thead><tbody>`+
-    R.map((x,i)=>`<tr><td>${i+1}</td><td style="white-space:nowrap"><b>${E(x.id)}</b> ${E(nm(x.id))}<div class="muted" style="font-size:11px">${E(ind(x.id))}</div></td><td class="num"><b style="color:${x.s.total>=65?'var(--aqua)':x.s.total>=50?'var(--text)':'var(--red)'}">${f1(x.s.total)}</b></td><td class="num">${bar(x.s.P.trend)}</td><td class="num">${bar(x.s.P.chips)}</td><td class="num">${bar(x.s.P.growth)}</td><td class="num">${bar(x.s.P.value)}</td><td class="num">${f1(x.m.price)}<div class="muted" style="font-size:11px">${x.m.date.slice(5)}</div></td><td style="font-size:12.5px;min-width:260px">${x.s.why.map(E).join('<br>')}</td><td style="font-size:12px">${x.s.fl.map(f=>'<span class="ev"><span class="tg warn">'+E(f)+'</span></span>').join(' ')||'<span class="muted">—</span>'}</td><td style="white-space:nowrap"><button class="btn outline" data-rep="${E(x.id)}">報告</button> <button class="btn outline" data-wl="${E(x.id)}">＋追蹤</button></td></tr>`).join('')+'</tbody></table></div>'}
+  let h='';if(R.length){h+=`<div class="xnote" style="margin-top:8px">風格：${STYN[$('pkStyle').value]}｜依總分排序（切換風格不用重掃）</div><div class="tablewrap"><table><thead><tr><th>#</th><th>代碼／名稱</th><th class="num">總分</th><th class="num">變化</th><th class="num">趨勢</th><th class="num">籌碼</th><th class="num">成長</th><th class="num">估值</th><th class="num">收盤</th><th>為什麼</th><th>留意</th><th></th></tr></thead><tbody>`+
+    R.map((x,i)=>`<tr><td>${i+1}</td><td style="white-space:nowrap"><b>${E(x.id)}</b> ${E(nm(x.id))}<div class="muted" style="font-size:11px">${E(ind(x.id))}</div></td><td class="num"><b style="color:${x.s.total>=65?'var(--aqua)':x.s.total>=50?'var(--text)':'var(--red)'}">${f1(x.s.total)}</b></td><td class="num" style="white-space:nowrap">${chg(x)}</td><td class="num">${bar(x.s.P.trend)}</td><td class="num">${bar(x.s.P.chips)}</td><td class="num">${bar(x.s.P.growth)}</td><td class="num">${bar(x.s.P.value)}</td><td class="num">${f1(x.m.price)}<div class="muted" style="font-size:11px">${x.m.date.slice(5)}</div></td><td style="font-size:12.5px;min-width:260px">${x.s.why.map(E).join('<br>')}</td><td style="font-size:12px">${x.s.fl.map(f=>'<span class="ev"><span class="tg warn">'+E(f)+'</span></span>').join(' ')||'<span class="muted">—</span>'}</td><td style="white-space:nowrap"><button class="btn outline" data-rep="${E(x.id)}">報告</button> <button class="btn outline" data-wl="${E(x.id)}">＋追蹤</button></td></tr>`).join('')+'</tbody></table></div>'}
   if(bad.length)h+=`<div class="xnote" style="margin-top:8px">沒有結果：${bad.map(r=>E(r.id+(nm(r.id)?' '+nm(r.id):'')+'（'+(r.err||r.m.err)+'）')).join('、')}</div>`;
   $('pkOut').innerHTML=h;
   $('pkOut').querySelectorAll('[data-rep]').forEach(b=>b.addEventListener('click',()=>{$('ticker').value=b.dataset.rep;tab('analysis');$('goBtn').click()}));
@@ -900,11 +915,48 @@ function init(){const P=$('pkPreset');P.innerHTML='<option value="">（手動輸
   P.addEventListener('change',()=>{const v=P.value;if(!v)return;$('pkIds').value=(v==='__mine'?mine():idsOf(PRESETS[v])).join(',');LS.s('pk_ids',$('pkIds').value)});
   $('pkInd').addEventListener('change',()=>{const k=$('pkInd').value;if(!k)return;$('pkIds').value=($('pkInd')._by[k]||[]).sort().slice(0,MAXN).join(',');LS.s('pk_ids',$('pkIds').value);$('pkPreset').value=''});
   $('pkIds').value=LS.g('pk_ids','')||PRESETS['示範：權值股'];
-  $('pkScan').addEventListener('click',scan);$('pkStop').addEventListener('click',()=>{stopFlag=true});$('pkStyle').addEventListener('change',render);
+  $('pkScan').addEventListener('click',scan);$('pkStop').addEventListener('click',()=>{stopFlag=true});$('pkStyle').addEventListener('change',render);$('pkBase').addEventListener('change',render);baseOpts();
   $('pkAiFind').addEventListener('click',aiFind);$('pkAiPick').addEventListener('click',aiPick);
-  document.querySelector('.tab[data-tab="pick"]').addEventListener('click',()=>{loadInfo().then(()=>{if(!$('pkInd')._by)fillInd();render()}).catch(()=>{$('pkInd').innerHTML='<option value="">（產業清單載入失敗）</option>'})})}
+  document.querySelector('.tab[data-tab="pick"]').addEventListener('click',()=>{baseOpts();loadInfo().then(()=>{if(!$('pkInd')._by)fillInd();render()}).catch(()=>{$('pkInd').innerHTML='<option value="">（產業清單載入失敗）</option>'})})}
 init();
-window.__pick={calc,score,idsOf,get res(){return RES}};
+window.__pick={calc,score,idsOf,ranked,name:nm,get res(){return RES},get hist(){return hist()}};
+})();
+</script>
+
+<script>
+/* ===== 每日 AI 簡報（擁有者） ===== */
+(function(){
+const $=id=>document.getElementById(id),E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={g:(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}},s:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+const day=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'}),f1=v=>(Math.round(v*10)/10).toFixed(1);
+let lastText='';
+function show(text,note){lastText=text;$('bfOut').innerHTML='<div class="ev" style="border-left-color:#8abfff"><div class="eh"><span class="tg off">AI</span><span class="tg warn">依你頁面上的資料整理，需自行查證</span>'+(note?'<span>'+E(note)+'</span>':'')+'</div><div class="eb" style="max-height:none;margin-top:8px;color:var(--text);font-size:14px;white-space:pre-wrap">'+E(text)+'</div></div>';$('bfCopy').style.display=''}
+function watchIds(){try{return(JSON.parse(LS.g('intel_watch','""'))||'').split(/[,\s，、]+/).map(x=>x.trim().toUpperCase()).filter(x=>/^\d{4,6}[A-Z]?$/.test(x)).slice(0,8)}catch(e){return[]}}
+async function run(force){const note=$('bfNote'),btn=$('bfRun'),key=(LS.g('intel_ai_key','')||'').trim(),model=LS.g('intel_ai_model','claude-haiku-5-5');
+  if(!key){note.textContent='請先在上方填入 Anthropic API 金鑰。';return}
+  const ck='brief_'+day();
+  btn.disabled=true;note.textContent='整理資料中…';
+  try{const db=window.__pf.db,H=db.holdings||[],ids=[...new Set([...H.map(h=>h.id),...watchIds()])];
+    if(!ids.length)throw Error('追蹤清單與持股都是空的，請先到「情報」填追蹤代碼或到「我的持股」新增。');
+    if(!window.__intel.events.length){note.textContent='載入情報中…';try{await window.__intel.load(false)}catch(e){}}
+    const Q=await window.__pf.quotes(ids),cost=$('bfCost').checked,today=day(),since=new Date(Date.now()-2*864e5).toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'});
+    const quotes=ids.map(id=>{const q=Q[id],h=H.find(x=>x.id===id),o={代碼:id,名稱:(h&&h.name)||(q&&q.name)||'',收盤或現價:q?q.price:null,漲跌幅百分比:q&&q.pct!=null?+f1(q.pct):null,資料:q?(q.live?'即時':'最近收盤 '+(q.date||'')):'無資料'};
+      if(h){o.持股=true;if(h.stop)o.停損價=h.stop;if(h.target)o.目標價=h.target;if(h.rule)o.我寫的規則=h.rule;if(cost&&q){o.成本=h.cost;o.股數=h.shares;o.損益百分比=+f1((q.price/h.cost-1)*100)}}return o});
+    const ev=window.__intel.events.filter(e=>String(e.date)>=since&&e.imp>=1).sort((a,b)=>(b.imp-a.imp)||String(b.date).localeCompare(String(a.date))).slice(0,14).map(e=>({類型:e.kind,代碼:e.stock,日期:e.date,標題:e.title,方向:e.dir,重要度:e.imp,查證:e.verify}));
+    const sc=(window.__pick&&window.__pick.ranked?window.__pick.ranked():[]).slice(0,5).map(x=>({代碼:x.id,名稱:window.__pick.name(x.id),規則分數:+f1(x.s.total),留意:x.s.fl}));
+    const web=$('bfWeb').checked;
+    const prompt='你是台股研究助理，請為使用者寫「今日簡報」（日期 '+today+'，繁體中文，總長 350 字內）。只依下列 JSON 資料'+(web?'，以及你上網搜尋到的今日台股大盤與國際重點（需註明為搜尋所得）':'')+'；不得編造未提供的數字或消息，沒有資料就說沒有。不要使用「買進／賣出／加碼／目標價」之類建議用語。格式固定四段，每段 1～3 行：\n【今日重點】最值得先看的 2～3 件事\n【持股與追蹤】逐檔點出漲跌異常、接近停損或目標價、與我自己寫的規則是否有衝突\n【情報提醒】只挑重要度高或與持股相關的訊息，並註明查證程度（官方、已確認、多方報導、未證實）\n【研究候選】若有掃描結果，列出 1～3 檔及其留意事項；沒有就略過\n\n資料：'+JSON.stringify({追蹤與持股:quotes,近2日情報:ev,選股掃描前段班:sc});
+    note.textContent='AI 撰寫中'+(web?'（含網路搜尋，約 30–90 秒）':'')+'…';
+    const body={model,max_tokens:1800,messages:[{role:'user',content:prompt}]};if(web)body.tools=[{type:'web_search_20250305',name:'web_search',max_uses:3}];
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw Error((d.error&&d.error.message)||('HTTP '+r.status));
+    const text=(d.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('').trim();if(!text)throw Error('AI 沒有回傳文字');const u=d.usage||{};
+    LS.s(ck,JSON.stringify({text,t:Date.now()}));for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&/^brief_\d{4}-/.test(k)&&k<'brief_'+new Date(Date.now()-7*864e5).toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'})){localStorage.removeItem(k);i--}}
+    show(text,'');note.textContent='完成。用量 輸入 '+(u.input_tokens||'?')+'／輸出 '+(u.output_tokens||'?')+' tokens'+(web?'（網路搜尋另計費）':'')+'。資料範圍：'+ids.length+' 檔、情報 '+ev.length+' 則、掃描 '+sc.length+' 檔。'}
+  catch(e){note.textContent='失敗：'+e.message}finally{btn.disabled=false}}
+$('bfRun').addEventListener('click',()=>run(true));
+$('bfCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(lastText);$('bfNote').textContent='已複製。'}catch(e){$('bfNote').textContent='複製失敗，請手動選取。'}});
+try{const c=JSON.parse(LS.g('brief_'+day(),'null'));if(c&&c.text)show(c.text,'（今日已產生，使用快取）')}catch(e){}
+window.__brief={run};
 })();
 </script>
 
