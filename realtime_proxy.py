@@ -355,7 +355,7 @@ class Handler(BaseHTTPRequestHandler):
                     return self._send(400, {"ok": False, "error": "缺少 u（RSS 網址）"})
                 return self._send(200, _cached(("r", feed), lambda: get_rss(feed), ttl=180))
             if u.path == "/mops":
-                return self._send(200, _cached(("m",), get_mops, ttl=120))
+                return self._send(200, _cached(("m",), get_mops, ttl=60))
             self._send(404, {"ok": False, "error": "not found"})
         except Upstream as e:
             self._send(502, {"ok": False, "error": str(e)})

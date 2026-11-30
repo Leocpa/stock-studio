@@ -190,7 +190,7 @@ export default {
         if (feed.length < 8 || feed.length > 300) return send(400, { ok: false, error: "缺少 u（RSS 網址）" });
         out = await getRss(feed); ttl = 180;
       } else if (u.pathname === "/mops") {
-        out = await getMops(); ttl = 120;
+        out = await getMops(); ttl = 60;
       } else return send(404, { ok: false, error: "not found" });
       const resp = send(200, out);
       if (cache) { const c = resp.clone(); await cache.put(ckey, new Response(c.body, { status: 200, headers: { "Cache-Control": `max-age=${ttl}`, "Content-Type": "application/json; charset=utf-8" } })); }
