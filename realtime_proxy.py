@@ -219,6 +219,43 @@ def get_mops():
     return {"ok": True, "source": "TWSE/TPEx OpenAPI t187ap04", "count": len(rows), "errors": errs, "data": rows}
 
 
+# ---- Google 新聞 RSS（網頁無法直連；經本中繼查詢）----
+GNEWS_BASE = os.environ.get("RT_GNEWS_BASE", "https://news.google.com")
+_GN_LANG = {"zh": "hl=zh-TW&gl=TW&ceid=TW:zh-Hant", "en": "hl=en-US&gl=US&ceid=US:en"}
+
+
+def get_news(q, lang, days):
+    import email.utils
+    import datetime
+    import xml.etree.ElementTree as ET
+    url = f"{GNEWS_BASE}/rss/search?q={urllib.parse.quote(q + f' when:{days}d')}&{_GN_LANG[lang]}"
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/rss+xml,text/xml"})
+    raw = _open(req, timeout=15)
+    try:
+        root = ET.fromstring(raw)
+    except ET.ParseError:
+        raise Upstream("Google 新聞回傳不是有效的 RSS")
+    out = []
+    tz = datetime.timezone(datetime.timedelta(hours=8))
+    for it in root.iter("item"):
+        title = (it.findtext("title") or "").strip()
+        src_el = it.find("source")
+        src = (src_el.text or "").strip() if src_el is not None else ""
+        src_url = (src_el.get("url") or "") if src_el is not None else ""
+        if src and title.endswith(" - " + src):
+            title = title[: -len(" - " + src)].strip()
+        try:
+            dt = email.utils.parsedate_to_datetime(it.findtext("pubDate") or "").astimezone(tz)
+            date, tm = dt.strftime("%Y-%m-%d"), dt.strftime("%H:%M:%S")
+        except Exception:
+            date, tm = "", ""
+        if title and date:
+            out.append({"title": title, "source": src, "sourceUrl": src_url, "link": (it.findtext("link") or "").strip(), "date": date, "time": tm})
+        if len(out) >= 40:
+            break
+    return {"ok": True, "source": "Google News RSS", "q": q, "lang": lang, "count": len(out), "data": out}
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "RealtimeProxy/1.0"
 
@@ -262,6 +299,16 @@ class Handler(BaseHTTPRequestHandler):
                 if not re.fullmatch(r"[A-Za-z]{2,4}", fid):
                     return self._send(400, {"ok": False, "error": "id 需為期貨代碼，例如 TX"})
                 return self._send(200, _cached(("f", fid.upper()), lambda: get_futures(fid)))
+            if u.path == "/news":
+                qq = (q.get("q") or [""])[0].strip()
+                lang = (q.get("lang") or ["zh"])[0]
+                try:
+                    days = int((q.get("days") or ["7"])[0])
+                except ValueError:
+                    days = 7
+                if not (1 <= len(qq) <= 80) or re.search(r"[\x00-\x1f]", qq) or lang not in _GN_LANG or not (1 <= days <= 30):
+                    return self._send(400, {"ok": False, "error": "q 需為 1–80 字、lang 為 zh/en、days 為 1–30"})
+                return self._send(200, _cached(("n", qq, lang, days), lambda: get_news(qq, lang, days), ttl=300))
             if u.path == "/mops":
                 return self._send(200, _cached(("m",), get_mops, ttl=120))
             self._send(404, {"ok": False, "error": "not found"})
