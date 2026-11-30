@@ -68,11 +68,11 @@ def _first(x):
     return _num(str(x).split("_")[0])
 
 
-def _cached(key, fn):
+def _cached(key, fn, ttl=None):
     now = time.time()
     with _lock:
         hit = _cache.get(key)
-        if hit and now - hit[0] < CACHE_SECONDS:
+        if hit and now - hit[0] < (CACHE_SECONDS if ttl is None else ttl):
             return hit[1]
     val = fn()
     with _lock:
@@ -169,6 +169,56 @@ def get_futures(fid):
             "contracts": cons[:6], "serverTime": time.strftime("%H:%M:%S")}
 
 
+# ---- 重大訊息（證交所＋櫃買開放資料；網頁無法直接讀，需經本中繼）----
+TWSE_OPEN = os.environ.get("RT_TWSE_OPEN", "https://openapi.twse.com.tw/v1/opendata/t187ap04_L")
+TPEX_OPEN = os.environ.get("RT_TPEX_OPEN", "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap04_O")
+
+
+def _roc(d):
+    """'1151129' → '2026-11-29'"""
+    d = re.sub(r"\D", "", str(d or ""))
+    if len(d) != 7:
+        return ""
+    return f"{int(d[:3]) + 1911}-{d[3:5]}-{d[5:7]}"
+
+
+def _hms(t):
+    t = re.sub(r"\D", "", str(t or "")).zfill(6)[-6:]
+    return f"{t[:2]}:{t[2:4]}:{t[4:6]}"
+
+
+def _mops_one(row, market):
+    g = {str(k).strip(): v for k, v in row.items()}
+    return {
+        "market": market,
+        "date": _roc(g.get("發言日期")),
+        "time": _hms(g.get("發言時間")),
+        "id": str(g.get("公司代號") or g.get("SecuritiesCompanyCode") or "").strip(),
+        "name": str(g.get("公司名稱") or g.get("CompanyName") or "").strip(),
+        "subject": re.sub(r"\s+", " ", str(g.get("主旨") or "")).strip(),
+        "clause": str(g.get("符合條款") or "").strip(),
+        "factDate": _roc(g.get("事實發生日")),
+        "body": str(g.get("說明") or "").strip()[:800],
+    }
+
+
+def get_mops():
+    rows, errs = [], []
+    for url, market in ((TWSE_OPEN, "TWSE"), (TPEX_OPEN, "TPEX")):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json"})
+            data = json.loads(_open(req, timeout=15).decode("utf-8-sig"))
+            rows += [_mops_one(x, market) for x in data if isinstance(x, dict)]
+        except Upstream as e:
+            errs.append(f"{market}: {e}")
+        except ValueError:
+            errs.append(f"{market}: 回傳不是 JSON")
+    if not rows and errs:
+        raise Upstream("；".join(errs))
+    rows.sort(key=lambda r: (r["date"], r["time"]), reverse=True)
+    return {"ok": True, "source": "TWSE/TPEx OpenAPI t187ap04", "count": len(rows), "errors": errs, "data": rows}
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "RealtimeProxy/1.0"
 
@@ -212,6 +262,8 @@ class Handler(BaseHTTPRequestHandler):
                 if not re.fullmatch(r"[A-Za-z]{2,4}", fid):
                     return self._send(400, {"ok": False, "error": "id 需為期貨代碼，例如 TX"})
                 return self._send(200, _cached(("f", fid.upper()), lambda: get_futures(fid)))
+            if u.path == "/mops":
+                return self._send(200, _cached(("m",), get_mops, ttl=120))
             self._send(404, {"ok": False, "error": "not found"})
         except Upstream as e:
             self._send(502, {"ok": False, "error": str(e)})

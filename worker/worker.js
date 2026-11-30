@@ -81,6 +81,31 @@ async function getFutures(fid) {
   return { ok: true, source: "TAIFEX MIS", id: fid.toUpperCase(), spot: spotRaw ? futRow(spotRaw) : null, near, contracts: cons.slice(0, 6), serverTime: hhmmss() };
 }
 
+// ---- 重大訊息（證交所＋櫃買開放資料；網頁無法直接讀，需經本中繼）----
+const TWSE_OPEN = "https://openapi.twse.com.tw/v1/opendata/t187ap04_L";
+const TPEX_OPEN = "https://www.tpex.org.tw/openapi/v1/mopsfin_t187ap04_O";
+const roc = (d) => { d = String(d || "").replace(/\D/g, ""); return d.length === 7 ? `${+d.slice(0, 3) + 1911}-${d.slice(3, 5)}-${d.slice(5, 7)}` : ""; };
+const hms = (t) => { t = String(t || "").replace(/\D/g, "").padStart(6, "0").slice(-6); return `${t.slice(0, 2)}:${t.slice(2, 4)}:${t.slice(4, 6)}`; };
+function mopsOne(row, market) {
+  const g = {}; for (const k of Object.keys(row)) g[k.trim()] = row[k];
+  return { market, date: roc(g["發言日期"]), time: hms(g["發言時間"]),
+    id: String(g["公司代號"] || g["SecuritiesCompanyCode"] || "").trim(), name: String(g["公司名稱"] || g["CompanyName"] || "").trim(),
+    subject: String(g["主旨"] || "").replace(/\s+/g, " ").trim(), clause: String(g["符合條款"] || "").trim(),
+    factDate: roc(g["事實發生日"]), body: String(g["說明"] || "").trim().slice(0, 800) };
+}
+async function getMops() {
+  const rows = [], errs = [];
+  for (const [url, market] of [[TWSE_OPEN, "TWSE"], [TPEX_OPEN, "TPEX"]]) {
+    try {
+      const j = await getJson(url, { headers: { "User-Agent": UA, Accept: "application/json" } });
+      if (Array.isArray(j)) for (const x of j) if (x && typeof x === "object") rows.push(mopsOne(x, market));
+    } catch (e) { errs.push(`${market}: ${e.message}`); }
+  }
+  if (!rows.length && errs.length) throw new Upstream(errs.join("；"));
+  rows.sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time));
+  return { ok: true, source: "TWSE/TPEx OpenAPI t187ap04", count: rows.length, errors: errs, data: rows };
+}
+
 export default {
   async fetch(req) {
     const origin = req.headers.get("Origin");
@@ -100,7 +125,7 @@ export default {
       const cache = typeof caches !== "undefined" ? caches.default : null;
       const ckey = new Request(u.origin + u.pathname + u.search);
       if (cache) { const hit = await cache.match(ckey); if (hit) return new Response(hit.body, { status: hit.status, headers: { ...cors, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } }); }
-      let out;
+      let out, ttl = CACHE_SECONDS;
       if (u.pathname === "/stock") {
         const ids = (u.searchParams.get("ids") || "").split(/[,\s]+/).filter(Boolean);
         if (!ids.length || ids.length > 20 || !ids.every((i) => /^[0-9A-Za-z]{3,6}$/.test(i))) return send(400, { ok: false, error: "ids 需為 1–20 個股票代碼" });
@@ -109,9 +134,11 @@ export default {
         const fid = u.searchParams.get("id") || "";
         if (!/^[A-Za-z]{2,4}$/.test(fid)) return send(400, { ok: false, error: "id 需為期貨代碼，例如 TX" });
         out = await getFutures(fid);
+      } else if (u.pathname === "/mops") {
+        out = await getMops(); ttl = 120;
       } else return send(404, { ok: false, error: "not found" });
       const resp = send(200, out);
-      if (cache) { const c = resp.clone(); await cache.put(ckey, new Response(c.body, { status: 200, headers: { "Cache-Control": `max-age=${CACHE_SECONDS}`, "Content-Type": "application/json; charset=utf-8" } })); }
+      if (cache) { const c = resp.clone(); await cache.put(ckey, new Response(c.body, { status: 200, headers: { "Cache-Control": `max-age=${ttl}`, "Content-Type": "application/json; charset=utf-8" } })); }
       return resp;
     } catch (e) {
       return send(e instanceof Upstream ? 502 : 500, { ok: false, error: e instanceof Upstream ? e.message : `${e.name}: ${e.message}` });
