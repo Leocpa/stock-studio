@@ -32,6 +32,10 @@ window.ownerReady=(async()=>{const H='8577453386269d5d1f1a639bf1aa31cdb3118a7491
 #chipBox{margin:16px 0}.chipT{display:flex;gap:18px;align-items:center;margin:8px 0 12px}.chipT .tbig{font-size:46px;font-weight:800;line-height:1;min-width:110px}.chipT .tbig small{font-size:15px;color:var(--muted);font-weight:600}
 .chipT .tbig.cold{color:#8abfff}.chipT .tbig.cool{color:#73b2ff}.chipT .tbig.ok{color:var(--aqua)}.chipT .tbig.hot{color:var(--gold)}.chipT .tbig.warn{color:var(--red)}
 .chipT .tlab{font-weight:800;font-size:16px}.tbar{position:relative;height:8px;border-radius:6px;background:linear-gradient(90deg,#8abfff,#43d6b1,#f5cb84,#ff817f);margin-top:8px;min-width:200px}.tbar i{position:absolute;top:-4px;width:4px;height:16px;border-radius:2px;background:#fff;transform:translateX(-2px)}
+.pf-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:8px 0}
+.pf-alert{border:1px solid #8a6330;background:#2a2113;color:#ffd9a3;border-radius:10px;padding:10px 14px;margin:8px 0;font-size:14px;line-height:1.6}.pf-alert.bad{border-color:#8a4a4a;background:#2a1717;color:#ffc2c0}.pf-alert.good{border-color:#2c7f6c;background:#10261f;color:#b5f0df}
+.pf-sm{padding:3px 8px!important;font-size:12px!important}
+.al-item{border:1px solid var(--line);border-left:4px solid var(--gold);background:var(--panel2);border-radius:10px;padding:9px 14px;margin:8px 0;font-size:14px}.al-item.bad{border-left-color:var(--red)}.al-item.good{border-left-color:var(--aqua)}.al-item small{color:var(--muted)}
 </style>
 <style>
 :root{--bg:#08111e;--panel:#101e2d;--panel2:#152638;--text:#e8f1f5;--muted:#8fa6b7;--line:#294054;--aqua:#43d6b1;--gold:#f5cb84;--red:#ff817f;--blue:#8abfff}
@@ -63,7 +67,7 @@ window.ownerReady=(async()=>{const H='8577453386269d5d1f1a639bf1aa31cdb3118a7491
 <div class="actions"><button class="btn primary full" id="previewBtn">產生免費預覽（不呼叫 API）</button><button class="btn full needs-server" id="aiBtn">使用所選 AI 正式產生</button><button class="btn full outline needs-server" id="allBtn">三平台各產生一次並比較費用</button></div>
 <p class="hint needs-server">正式 AI 需要本機伺服器的環境變數 API Key。三平台比較使用 Claude Sonnet、OpenAI GPT-4.1 mini、Gemini Flash，實際逐一計費。</p>
 </div></aside>
-<main class="panel main"><div class="tabbar"><button class="tab active" data-tab="analysis">技術 × 基本面報告</button><button class="tab" data-tab="intel">情報</button><button class="tab owner-only" data-tab="skill">Claude Skill</button><button class="tab owner-only" data-tab="cost">Token / API 費用</button></div>
+<main class="panel main"><div class="tabbar"><button class="tab active" data-tab="analysis">技術 × 基本面報告</button><button class="tab" data-tab="intel">情報</button><button class="tab owner-only" data-tab="pf">我的持股</button><button class="tab owner-only" data-tab="skill">Claude Skill</button><button class="tab owner-only" data-tab="cost">Token / API 費用</button></div>
 <div class="tabview active" id="view-analysis"><div class="split"><div><div class="eyebrow">LIVE ANALYSIS WORKSPACE</div><h3 id="stockTitle" style="margin:5px 0 0;font-size:22px">2330 台積電</h3></div><span class="chip" id="reportMode">等待資料</span></div>
 <div class="metrics" style="margin-top:20px"><div class="metric"><div class="k">最新收盤價</div><div class="v" id="priceValue">—</div><div class="s" id="priceDate">—</div></div><div class="metric"><div class="k">SMA 5 / SMA 20</div><div class="v" id="maValue" style="font-size:18px">—</div><div class="s">簡單移動平均線</div></div><div class="metric"><div class="k">RSI (14)</div><div class="v" id="rsiValue">—</div><div class="s" id="rsiText">動能</div></div><div class="metric"><div class="k">ADX (14)</div><div class="v" id="adxValue">—</div><div class="s">趨勢強度</div></div></div>
 <div class="live" id="liveBox" style="display:none"></div>
@@ -77,7 +81,7 @@ window.ownerReady=(async()=>{const H='8577453386269d5d1f1a639bf1aa31cdb3118a7491
 正式 AI 分析需啟動隨附的 Python 本機伺服器並設定對應平台 API Key。</pre></div><div id="extras"></div>
 </div>
 <div class="tabview" id="view-intel"><div class="eyebrow">MARKET INTELLIGENCE</div><h3 style="margin:5px 0 4px">情報：重大訊息、新聞、法人、營收</h3>
-<p class="muted" style="margin:0 0 4px">把追蹤個股的官方重訊、新聞、三大法人連買賣與月營收整理成同一條時間軸。<b>標籤（利多／利空、重要度、查證）目前是關鍵字規則判斷，並非 AI 分析，也不是投資建議</b>，每則都註明「規則」。</p>
+<p class="muted" style="margin:0 0 4px">把追蹤個股的官方重訊、新聞、三大法人連買賣與月營收整理成同一條時間軸。<b>標籤（利多／利空、重要度、查證）預設是關鍵字規則判斷（標「規則」）；擁有者可另外用 AI 分析（標「AI」）。兩者都不是投資建議</b>。</p>
 <div class="intel-bar"><div class="field"><label for="inWatch">追蹤代碼（逗號分隔，最多 8 檔）</label><input id="inWatch" placeholder="例如 2330,2303"></div>
 <div class="field"><label for="inQ">搜尋</label><input id="inQ" placeholder="公司、代碼或關鍵字"></div>
 <div class="field"><label for="inKind">類型</label><select id="inKind"><option value="">全部</option><option value="mops">官方重訊</option><option value="news">新聞</option><option value="inst">三大法人</option><option value="rev">月營收</option></select></div>
@@ -85,7 +89,30 @@ window.ownerReady=(async()=>{const H='8577453386269d5d1f1a639bf1aa31cdb3118a7491
 <div class="field"><label for="inImp">重要度</label><select id="inImp"><option value="0">全部</option><option value="1">中以上</option><option value="2">僅高</option></select></div>
 <div class="field"><label for="inDays">範圍</label><select id="inDays"><option value="3">近 3 日</option><option value="7" selected>近 7 日</option><option value="14">近 14 日</option><option value="30">近 30 日</option></select></div></div>
 <div class="intel-chk"><label><input type="checkbox" id="inMerge" checked>合併同一事件（相似新聞標題）</label><label><input type="checkbox" id="inOnlyWatch" checked>官方重訊只顯示追蹤代碼</label><button class="btn" id="inGo" style="margin-left:auto">更新情報</button></div>
+<div class="owner-only intel-ai"><div class="pf-form"><div class="field"><label for="aiKey">Anthropic API 金鑰（只存在這個瀏覽器）</label><input id="aiKey" type="password" autocomplete="off" placeholder="sk-ant-…"></div><div class="field"><label for="aiModel">模型</label><select id="aiModel"><option value="claude-haiku-5-5">Claude Haiku 5.5（較省）</option><option value="claude-sonnet-5-5">Claude Sonnet 5.5</option></select></div><div class="field"><label>&nbsp;</label><button class="btn primary" id="aiRun" style="width:100%">AI 分析目前列表（最多 25 則）</button></div></div><div class="xnote" id="aiNote">呼叫依你的金鑰計費；分析過的項目會快取在瀏覽器，不重複扣費。AI 只依列表上的標題、內文與來源數判斷，不會自行上網查證。</div></div>
 <div class="xnote" id="inStatus">按「更新情報」載入。</div><div id="inList"></div></div>
+<div class="tabview" id="view-pf"><div class="eyebrow">PORTFOLIO &amp; DISCIPLINE</div><h3 style="margin:5px 0 4px">我的持股與投資紀律</h3>
+<p class="muted" style="margin:0 0 6px">資料只存在這個瀏覽器（localStorage），不會上傳；換瀏覽器請用最下方「匯出／匯入」。價格優先用即時報價（需本機中繼），否則用 FinMind 最近收盤。提醒與試算僅為紀律輔助，不是投資建議。</p>
+<div id="pfBanner"></div>
+<div class="subhead">持股與賣出規則</div>
+<div class="pf-form"><div class="field"><label for="pfId">代碼</label><input id="pfId" placeholder="2330"></div><div class="field"><label for="pfName">名稱（選填）</label><input id="pfName" placeholder="台積電"></div><div class="field"><label for="pfSh">股數（1 張 = 1000 股）</label><input id="pfSh" type="number" min="0" step="1" placeholder="1000"></div><div class="field"><label for="pfCost">平均成本（元）</label><input id="pfCost" type="number" min="0" step="0.01"></div><div class="field"><label for="pfStop">停損價</label><input id="pfStop" type="number" min="0" step="0.01"></div><div class="field"><label for="pfTgt">停利／目標價</label><input id="pfTgt" type="number" min="0" step="0.01"></div></div>
+<div class="field" style="margin-top:8px"><label for="pfRule">賣出規則與買進理由（進場前先寫好，到價時會拿出來提醒你）</label><input id="pfRule" placeholder="例如：跌破季線且法人連賣 3 日就減碼一半；基本面轉壞才全出"></div>
+<div class="intel-chk"><button class="btn primary" id="pfAdd">加入／更新持股</button><button class="btn outline" id="pfRefresh">更新報價</button><span class="xnote" id="pfStatus"></span></div>
+<div id="pfTable"></div>
+<div class="subhead">定期定額</div>
+<div class="pf-form"><div class="field"><label for="dcaId">代碼</label><input id="dcaId" placeholder="0050"></div><div class="field"><label for="dcaAmt">每期金額（元）</label><input id="dcaAmt" type="number" min="0" step="100" placeholder="10000"></div><div class="field"><label for="dcaDay">每月扣款日（1–28）</label><input id="dcaDay" type="number" min="1" max="28" placeholder="6"></div><div class="field"><label>&nbsp;</label><button class="btn" id="dcaAdd" style="width:100%">新增／更新計畫</button></div></div>
+<div id="dcaTable"></div>
+<div class="subhead">持續買 vs 等低點（歷史回測＋10 年試算）</div>
+<div class="pf-form"><div class="field"><label for="simId">代碼</label><input id="simId" placeholder="0050"></div><div class="field"><label for="simAmt">每月金額（元）</label><input id="simAmt" type="number" min="0" step="100" value="10000"></div><div class="field"><label>&nbsp;</label><button class="btn" id="simGo" style="width:100%">試算</button></div></div>
+<div id="simOut"></div>
+<div class="subhead">盤中持股異動提醒</div>
+<p class="muted" style="margin:0 0 6px">只在這個網頁開著、且本機中繼（run_realtime.bat）已啟動時有效；網頁關閉就不會提醒。盤中 09:00–13:30 每 30 秒檢查持股與停損停利價。</p>
+<div class="pf-form"><div class="field"><label for="alPct">漲跌幅門檻（±%）</label><input id="alPct" type="number" min="0.5" step="0.5" value="3"></div><div class="field"><label for="alVol">爆量門檻（累計量 ≥ 日均量 N 倍）</label><input id="alVol" type="number" min="0.5" step="0.5" value="1.5"></div><div class="field"><label for="alConc">單一持股占比提醒（%）</label><input id="alConc" type="number" min="5" step="5" value="30"></div></div>
+<div class="intel-chk"><label><input type="checkbox" id="alOn">開啟盤中監控</label><label><input type="checkbox" id="alNotify">瀏覽器通知</label><button class="btn outline" id="alNow">立即檢查一次</button><span class="xnote" id="alStatus"></span></div>
+<div id="alLog"></div>
+<div class="subhead">備份</div>
+<div class="intel-chk"><button class="btn outline" id="pfExp">匯出 JSON</button><label class="btn outline" style="cursor:pointer">匯入 JSON<input id="pfImp" type="file" accept=".json,application/json" style="display:none"></label></div>
+<div class="xnote">持股、規則與定期定額都是你自己輸入的資料，請自行備份。</div></div>
 <div class="tabview" id="view-skill"><div class="eyebrow">CLAUDE AGENT SKILL</div><h3>可匯入 Claude 的 SKILL.md</h3><p class="muted">內建技術指標、五大基本面章節、價格驗證、交易訊號及風險控管的標準化流程。</p>
 <div class="toolbar"><button class="btn" id="refreshSkill">依最新設定更新 Skill</button><button class="btn" id="copySkill">複製 SKILL.md</button><button class="btn primary" id="skillZip">下載 Claude Skill ZIP</button></div><div class="notice">Claude 自訂 Skill 為資料夾 + <code>SKILL.md</code>。下載 ZIP 後可匯入 Claude 支援自訂技能的環境；沒有本機伺服器時會改下載 SKILL.md。</div>
 <pre id="skillPre" class="skillpre"></pre></div>
@@ -460,25 +487,45 @@ async function loadRev(ids){const out=[];await Promise.all(ids.map(async id=>{tr
 /* ---- 繪製 ---- */
 const KL={mops:'官方重訊',news:'新聞',inst:'三大法人',rev:'月營收'},DL={bull:'▲ 利多',bear:'▼ 利空',neutral:'■ 中性'},IL=['重要度 低','重要度 中','重要度 高'];
 const nameOf=ev=>ev.name||(ev.stock===(($('ticker')||{}).value||'').trim()?(($('company')||{}).value||''):'');
-function render(){const q=($('inQ').value||'').trim().toLowerCase(),k=$('inKind').value,d=$('inDir').value,im=+$('inImp').value,days=+$('inDays').value,lim=ago(days),ids=watchIds(),onlyW=$('inOnlyWatch').checked;
+function view(){const q=($('inQ').value||'').trim().toLowerCase(),k=$('inKind').value,d=$('inDir').value,im=+$('inImp').value,days=+$('inDays').value,lim=ago(days),ids=watchIds(),onlyW=$('inOnlyWatch').checked;
   let list=EVENTS.filter(e=>(e.kind==='rev'||e.date>=lim)&&(!k||e.kind===k)&&(!d||e.dir===d)&&e.imp>=im&&(!(e.kind==='mops'&&onlyW&&ids.length)||ids.includes(e.stock))&&(!q||(e.title+e.stock+nameOf(e)+e.body).toLowerCase().includes(q)));
-  list.sort((a,b)=>(b.date+(b.time||'')).localeCompare(a.date+(a.time||''))||b.imp-a.imp);
+  list.sort((a,b)=>(b.date+(b.time||'')).localeCompare(a.date+(a.time||''))||b.imp-a.imp);return list}
+function render(){const list=view();
   $('inList').innerHTML=list.length?list.slice(0,150).map((e,i)=>{const nm=nameOf(e);const hasBody=!!e.body;
-    return`<div class="ev ${e.dir==='bull'?'bull':e.dir==='bear'?'bear':''}" data-i="${i}"><div class="eh"><span>${E(e.date)}${e.time?' '+E(e.time):''}</span><span class="tg">${KL[e.kind]}</span>${e.stock?`<span class="tg">${E(e.stock)}${nm?' '+E(nm):''}</span>`:''}<span class="tg ${e.dir==='bull'?'bull':e.dir==='bear'?'bear':''}">${DL[e.dir]}</span><span class="tg ${e.imp===2?'hi':''}">${IL[e.imp]}</span><span class="tg ${e.verify==='官方'?'off':e.verify==='未證實'?'warn':''}">${E(e.verify)}</span>${e.rumor?'<span class="tg warn">傳聞用語</span>':''}${e.n>1?`<span class="tg">${e.n} 則合併</span>`:''}<span class="tg rule">規則</span></div>
-    <div class="et">${E(e.title)}</div>${hasBody?`<div class="eb">${E(e.body)}</div><button class="more">展開／收合內文</button>`:''}
+    return`<div class="ev ${e.dir==='bull'?'bull':e.dir==='bear'?'bear':''}" data-i="${i}"><div class="eh"><span>${E(e.date)}${e.time?' '+E(e.time):''}</span><span class="tg">${KL[e.kind]}</span>${e.stock?`<span class="tg">${E(e.stock)}${nm?' '+E(nm):''}</span>`:''}<span class="tg ${e.dir==='bull'?'bull':e.dir==='bear'?'bear':''}">${DL[e.dir]}</span><span class="tg ${e.imp===2?'hi':''}">${IL[e.imp]}</span><span class="tg ${e.verify==='官方'?'off':e.verify==='未證實'?'warn':''}">${E(e.verify)}</span>${e.rumor?'<span class="tg warn">傳聞用語</span>':''}${e.n>1?`<span class="tg">${e.n} 則合併</span>`:''}<span class="tg ${e.ai?'off':'rule'}">${e.ai?'AI':'規則'}</span></div>
+    <div class="et">${E(e.title)}</div>${e.summary?`<div class="es" style="color:var(--text);font-size:13px">AI 重點：${E(e.summary)}</div>`:''}${hasBody?`<div class="eb">${E(e.body)}</div><button class="more">展開／收合內文</button>`:''}
     <div class="es">${e.sources.slice(0,6).map(s=>s.link?`<a href="${E(s.link)}" target="_blank" rel="noopener noreferrer">${E(s.name)}</a>`:`<span>${E(s.name)}</span>`).join(' ')}${e.sources.length>6?'…':''}</div></div>`}).join(''):'<div class="xnote">沒有符合條件的項目。可放寬篩選、拉長範圍，或確認追蹤代碼。</div>';
   $('inList').querySelectorAll('.more').forEach(b=>b.addEventListener('click',()=>b.closest('.ev').classList.toggle('open')))}
 
 async function load(force){if(busy)return;const ids=watchIds();LS.s('intel_watch',$('inWatch').value.trim());if(!force&&Date.now()-lastAt<5*60e3&&EVENTS.length){render();return}
   busy=true;$('inGo').disabled=true;$('inStatus').textContent='載入中…（新聞、法人、營收由 FinMind 取得）';
   try{const merge=$('inMerge').checked;const [mo,news,inst,rev]=await Promise.all([loadMops(),ids.length?loadNews(ids):[],ids.length?loadInst(ids):[],ids.length?loadRev(ids):[]]);
-    EVENTS=[...mo.events,...clusterNews(news,merge),...inst,...rev];lastAt=Date.now();
+    EVENTS=[...mo.events,...clusterNews(news,merge),...inst,...rev];lastAt=Date.now();applyAI();
     const own=(await (window.ownerReady||Promise.resolve(true)));
     $('inStatus').textContent=(ids.length?'追蹤 '+ids.join('、')+'｜':'尚未輸入追蹤代碼，僅顯示重訊｜')+(own?mo.note.msg:(mo.events.length?'重訊：已載入':'重訊：未提供'))+'｜更新 '+new Date().toLocaleTimeString('zh-TW',{hour12:false});
     render()}
   catch(e){$('inStatus').textContent='載入失敗：'+e.message}finally{busy=false;$('inGo').disabled=false}}
 
-const init=()=>{$('inWatch').value=defaultWatch();$('inGo').addEventListener('click',()=>load(true));['inQ','inKind','inDir','inImp','inDays','inOnlyWatch'].forEach(i=>$(i).addEventListener('input',render));$('inMerge').addEventListener('change',()=>load(true));
+
+/* ---- AI 重點摘要（擁有者；自備金鑰，瀏覽器直連 Anthropic） ---- */
+const aiKeyOf=e=>[e.kind,e.stock,e.date,(e.title||'').slice(0,40)].join('|');
+function applyAI(){const c=LS.g('intel_ai',{});for(const e of EVENTS){const r=c[aiKeyOf(e)];if(r){e.ai=true;e.summary=r.s;e.dir=r.d;e.imp=r.i;e.rumor=!!r.r;if(e.kind==='news'&&r.v)e.verify=r.v}}}
+async function aiRun(){const key=($('aiKey').value||'').trim(),btn=$('aiRun'),note=$('aiNote');if(!key){note.textContent='請先填入 Anthropic API 金鑰。';return}
+  try{localStorage.setItem('intel_ai_key',key);localStorage.setItem('intel_ai_model',$('aiModel').value)}catch(e){}
+  const items=view().filter(e=>!e.ai).slice(0,25);if(!items.length){note.textContent='目前列表沒有需要分析的項目（都已分析過，或列表是空的）。';return}
+  const payload=items.map((e,i)=>({i,類型:KL[e.kind],代碼:e.stock,日期:e.date,標題:e.title,內文:(e.body||'').slice(0,300),來源數:e.sources.length,來源:e.sources.slice(0,5).map(s=>s.name)}));
+  const prompt='你是台股資訊整理助理。以下是 JSON 陣列，每筆是一則重大訊息、新聞、法人或營收資訊。請「只依提供的文字」判斷，不要自行假設或補充外部資訊，不要給買賣建議。\n對每一筆輸出：\n- i：原編號\n- s：繁體中文一句話重點（40 字內）\n- d：對該公司股價的可能影響，bull／bear／neutral\n- m：重要度 0（例行）、1（中）、2（高）\n- v：查證標籤。類型是官方重訊、三大法人、月營收一律填「官方」；新聞則依來源數與內容：公司或官方明確表示填「已確認」，來源 3 家以上填「多方報導」，其餘填「未證實」\n- r：標題或內文是傳聞、消息人士、疑似等用語則 true\n只輸出一個 JSON 陣列，不要其他文字。\n\n'+JSON.stringify(payload);
+  btn.disabled=true;note.textContent='AI 分析中（'+items.length+' 則）…';
+  try{const resp=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:$('aiModel').value,max_tokens:4000,messages:[{role:'user',content:prompt}]})});
+    const data=await resp.json();if(!resp.ok)throw Error((data.error&&data.error.message)||('HTTP '+resp.status));
+    const txt=(data.content||[]).map(c=>c.text||'').join('');const a=txt.indexOf('['),b=txt.lastIndexOf(']');if(a<0||b<=a)throw Error('AI 沒有回傳 JSON');const arr=JSON.parse(txt.slice(a,b+1));
+    const cache=LS.g('intel_ai',{});let ok=0;const VV=['官方','已確認','多方報導','未證實'];
+    for(const r of arr){const e=items[r.i];if(!e||typeof r.s!=='string')continue;const d=['bull','bear','neutral'].includes(r.d)?r.d:'neutral',m=[0,1,2].includes(+r.m)?+r.m:1;let v=VV.includes(r.v)?r.v:'未證實';if(e.kind!=='news')v='官方';if(e.kind==='news'&&r.r&&v==='已確認'&&e.sources.length<3)v='未證實';cache[aiKeyOf(e)]={s:r.s.slice(0,80),d,i:m,v,r:!!r.r};ok++}
+    const ks=Object.keys(cache);if(ks.length>600)for(const k of ks.slice(0,ks.length-600))delete cache[k];LS.s('intel_ai',cache);applyAI();render();
+    const u=data.usage||{};note.textContent='完成：'+ok+' 則已由 AI 分析（標「AI」）。本次用量 輸入 '+(u.input_tokens||'?')+'／輸出 '+(u.output_tokens||'?')+' tokens。'}
+  catch(e){note.textContent='AI 分析失敗：'+e.message}finally{btn.disabled=false}}
+
+const init=()=>{$('inWatch').value=defaultWatch();$('inGo').addEventListener('click',()=>load(true));try{$('aiKey').value=localStorage.getItem('intel_ai_key')||'';const m=localStorage.getItem('intel_ai_model');if(m)$('aiModel').value=m}catch(e){}$('aiRun').addEventListener('click',aiRun);['inQ','inKind','inDir','inImp','inDays','inOnlyWatch'].forEach(i=>$(i).addEventListener('input',render));$('inMerge').addEventListener('change',()=>load(true));
   $('inWatch').addEventListener('keydown',e=>{if(e.key==='Enter')load(true)});
   document.querySelector('.tab[data-tab="intel"]').addEventListener('click',()=>{if(!$('inWatch').value)$('inWatch').value=defaultWatch();load(false)})};
 init();
@@ -528,6 +575,110 @@ async function build(){const side=state.side;if(!side||side.kind==='fut'||state.
   h+='<div class="xnote">未納入：集保大戶持股（FinMind 需 Token／贊助權限）。資料來源：FinMind（證交所、櫃買、集保）。</div>';
   box.innerHTML=h}
 let seen=null;setInterval(()=>{const s=state.side;if(s&&s!==seen&&state.kind==='stock'){seen=s;build().catch(e=>{const b=$('chipBox');if(b)b.innerHTML='<div class="eyebrow">籌碼與市場信心</div><div class="xnote">載入失敗：'+E(e.message)+'</div>'})}else if(!s&&seen){seen=null;$('chipBox').style.display='none'}},1200);
+})();
+</script>
+<script>
+/* ===== 我的持股與投資紀律＋盤中異動提醒（資料只存在瀏覽器） ===== */
+(function(){
+const $=id=>document.getElementById(id),E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const n0=v=>Math.round(v).toLocaleString('zh-TW'),n2=v=>(Math.round(v*100)/100).toLocaleString('zh-TW',{minimumFractionDigits:2,maximumFractionDigits:2}),pc=v=>(v>=0?'+':'')+(Math.round(v*100)/100).toFixed(2)+'%';
+const tk=()=>{try{return($('fmToken')?.value||'').trim()}catch(e){return''}};
+async function fmS(ds,id,start){const t=tk();try{return await fm(ds,id,start,t)}catch(e){if(!t)throw e;return await fm(ds,id,start,'')}}
+const ago=n=>ymd(new Date(Date.now()-n*864e5));
+const KEY='pf_v1';
+let DB={holdings:[],dca:[],set:{pct:3,vol:1.5,conc:30,on:false,notify:false},log:[]};
+function load(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&typeof j==='object'){DB={holdings:j.holdings||[],dca:j.dca||[],set:Object.assign(DB.set,j.set||{}),log:j.log||[]}}}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}}
+load();
+const tw=()=>{const d=new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Taipei'}));return d};
+const todayTW=()=>{const d=tw();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const inSession=()=>{const d=tw(),w=d.getDay(),m=d.getHours()*60+d.getMinutes();return w>=1&&w<=5&&m>=9*60&&m<=13*60+30};
+let Q={},AVG={};
+
+/* ---- 報價 ---- */
+async function quotes(ids){const out={};ids=[...new Set(ids)].filter(Boolean);if(!ids.length)return out;
+  try{const r=await fetch(rtBase()+'/stock?ids='+ids.join(','),{cache:'no-store',signal:AbortSignal.timeout(6000)});const j=await r.json();if(j.ok)for(const x of j.data)if(x.price!=null)out[x.id]={price:x.price,prev:x.prev,pct:x.changePct,vol:x.volume,name:x.name,live:true,upper:x.upper,lower:x.lower}}catch(e){}
+  await Promise.all(ids.filter(i=>!out[i]).map(async id=>{try{const rows=(await fmS('TaiwanStockPrice',id,ago(12))).filter(x=>x.close>0).sort((a,b)=>a.date.localeCompare(b.date));if(rows.length){const l=rows[rows.length-1],p=rows[rows.length-2];out[id]={price:l.close,prev:p?p.close:null,pct:p?(l.close/p.close-1)*100:null,vol:null,name:'',live:false,date:l.date}}}catch(e){}}));
+  return out}
+async function avgVol(ids){await Promise.all(ids.filter(i=>!(i in AVG)).map(async id=>{try{const rows=(await fmS('TaiwanStockPrice',id,ago(45))).filter(x=>x.Trading_Volume>0).sort((a,b)=>a.date.localeCompare(b.date)).slice(-20);AVG[id]=rows.length>=5?rows.reduce((s,x)=>s+x.Trading_Volume,0)/rows.length/1000:null}catch(e){AVG[id]=null}}))}
+
+/* ---- 持股表 ---- */
+function nextDca(day){const d=tw(),y=d.getFullYear(),m=d.getMonth(),t=d.getDate();let n=new Date(y,m,day);if(t>day)n=new Date(y,m+1,day);const t0=new Date(y,m,t);return{date:n,days:Math.round((n-t0)/864e5)}}
+const fd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function render(){const H=DB.holdings;let tot=0;const rows=H.map(h=>{const q=Q[h.id],p=q?q.price:null,mv=(p!=null?p:h.cost)*h.shares;tot+=mv;return{h,q,p,mv}});
+  const cost=H.reduce((s,h)=>s+h.cost*h.shares,0),mvAll=tot,pl=mvAll-cost;const banners=[];
+  for(const r of rows){const w=tot?r.mv/tot*100:0;r.w=w;const h=r.h;if(r.p!=null){if(h.stop&&r.p<=h.stop)banners.push(['bad',`${h.id} ${E(h.name||'')} 現價 ${n2(r.p)} 已到或跌破停損價 ${n2(h.stop)}。你當初寫的規則：${E(h.rule||'（沒有寫規則）')}`]);else if(h.stop&&r.p<=h.stop*1.03)banners.push(['warn',`${h.id} ${E(h.name||'')} 距離停損價 ${n2(h.stop)} 不到 3%（現價 ${n2(r.p)}）。規則：${E(h.rule||'（沒有寫規則）')}`]);
+      if(h.target&&r.p>=h.target)banners.push(['good',`${h.id} ${E(h.name||'')} 現價 ${n2(r.p)} 已到停利／目標價 ${n2(h.target)}。規則：${E(h.rule||'（沒有寫規則）')}`])}
+    if(w>DB.set.conc&&H.length>1)banners.push(['warn',`${h.id} ${E(h.name||'')} 占持股市值 ${w.toFixed(1)}%，超過你設定的 ${DB.set.conc}%，集中度偏高。`]);
+    if(!h.stop&&!h.rule)banners.push(['warn',`${h.id} ${E(h.name||'')} 還沒寫賣出規則；建議先寫好停損價與賣出理由。`])}
+  if(H.length===1&&H[0])banners.push(['warn','目前只有 1 檔持股，風險集中在單一標的。']);
+  for(const d of DB.dca){const n=nextDca(+d.day);if(n.days===0)banners.push(['good',`今天是 ${d.id} 的定期定額扣款日（${n0(d.amount)} 元）。`]);else if(n.days<=3)banners.push(['warn',`${d.id} 定期定額將在 ${n.days} 天後（${fd(n.date)}）扣款 ${n0(d.amount)} 元，請確認戶頭餘額。`]);
+    const dd=d._dd;if(dd!=null&&dd>=10)banners.push(['bad',`${d.id} 目前較近 60 日高點回落 ${dd.toFixed(1)}%。定期定額的紀律是：大跌時不要停扣，也不要因為恐慌賣出；是否調整請回到你原本寫好的計畫。`])}
+  $('pfBanner').innerHTML=banners.map(([c,t])=>`<div class="pf-alert ${c==='bad'?'bad':c==='good'?'good':''}">${t}</div>`).join('');
+  $('pfTable').innerHTML=H.length?`<div class="tablewrap"><table><thead><tr><th>代碼</th><th class="num">股數</th><th class="num">成本</th><th class="num">現價</th><th class="num">市值</th><th class="num">損益</th><th class="num">占比</th><th>停損／目標</th><th></th></tr></thead><tbody>${rows.map(r=>{const h=r.h,plr=r.p!=null?(r.p-h.cost)*h.shares:null;return`<tr><td>${E(h.id)} ${E(h.name||(r.q&&r.q.name)||'')}${h.rule?`<div class="xnote" style="margin:2px 0">${E(h.rule)}</div>`:''}</td><td class="num">${n0(h.shares)}</td><td class="num">${n2(h.cost)}</td><td class="num">${r.p!=null?n2(r.p):'—'}${r.q&&!r.q.live?'<div class="xnote" style="margin:0">收盤 '+E(r.q.date||'')+'</div>':''}</td><td class="num">${n0(r.mv)}</td><td class="num ${plr!=null?(plr>=0?'up':'down'):''}">${plr!=null?n0(plr)+'<br><small>'+pc((r.p/h.cost-1)*100)+'</small>':'—'}</td><td class="num ${r.w>DB.set.conc&&H.length>1?'down':''}">${r.w.toFixed(1)}%</td><td>${h.stop?n2(h.stop):'—'} / ${h.target?n2(h.target):'—'}</td><td><button class="btn pf-sm" data-ed="${E(h.id)}">編輯</button> <button class="btn outline pf-sm" data-del="${E(h.id)}">刪除</button></td></tr>`}).join('')}<tr><th>合計</th><th></th><th class="num">${n0(cost)}</th><th></th><th class="num">${n0(mvAll)}</th><th class="num ${pl>=0?'up':'down'}">${n0(pl)}${cost?'<br><small>'+pc(pl/cost*100)+'</small>':''}</th><th class="num">100%</th><th colspan="2"></th></tr></tbody></table></div>`:'<div class="xnote">還沒有持股。上方填入代碼、股數、成本與賣出規則後按「加入」。</div>';
+  $('pfTable').querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',()=>{if(confirm('刪除 '+b.dataset.del+'？')){DB.holdings=DB.holdings.filter(x=>x.id!==b.dataset.del);save();render()}}));
+  $('pfTable').querySelectorAll('[data-ed]').forEach(b=>b.addEventListener('click',()=>{const h=DB.holdings.find(x=>x.id===b.dataset.ed);if(!h)return;$('pfId').value=h.id;$('pfName').value=h.name||'';$('pfSh').value=h.shares;$('pfCost').value=h.cost;$('pfStop').value=h.stop||'';$('pfTgt').value=h.target||'';$('pfRule').value=h.rule||'';$('pfId').scrollIntoView({block:'center'})}));
+  renderDca()}
+function renderDca(){const D=DB.dca;$('dcaTable').innerHTML=D.length?`<div class="tablewrap"><table><thead><tr><th>代碼</th><th class="num">每期</th><th class="num">扣款日</th><th>下次扣款</th><th class="num">累計投入</th><th class="num">累計股數</th><th class="num">平均成本</th><th class="num">現值／損益</th><th></th></tr></thead><tbody>${D.map(d=>{const inv=(d.log||[]).reduce((s,x)=>s+x.amount,0),sh=(d.log||[]).reduce((s,x)=>s+x.shares,0),q=Q[d.id],mv=q&&sh?q.price*sh:null,n=nextDca(+d.day);return`<tr><td>${E(d.id)}</td><td class="num">${n0(d.amount)}</td><td class="num">${d.day}</td><td>${fd(n.date)}（${n.days===0?'今天':n.days+' 天後'}）</td><td class="num">${n0(inv)}</td><td class="num">${sh?sh.toFixed(2):'—'}</td><td class="num">${sh?n2(inv/sh):'—'}</td><td class="num ${mv!=null?(mv>=inv?'up':'down'):''}">${mv!=null?n0(mv)+'<br><small>'+pc((mv/inv-1)*100)+'</small>':'—'}</td><td><button class="btn pf-sm" data-rec="${E(d.id)}">記錄本期扣款</button> <button class="btn outline pf-sm" data-ddel="${E(d.id)}">刪除</button></td></tr>`}).join('')}</tbody></table></div>`:'<div class="xnote">還沒有定期定額計畫。</div>';
+  $('dcaTable').querySelectorAll('[data-ddel]').forEach(b=>b.addEventListener('click',()=>{if(confirm('刪除 '+b.dataset.ddel+' 的計畫與紀錄？')){DB.dca=DB.dca.filter(x=>x.id!==b.dataset.ddel);save();render()}}));
+  $('dcaTable').querySelectorAll('[data-rec]').forEach(b=>b.addEventListener('click',async()=>{const d=DB.dca.find(x=>x.id===b.dataset.rec);const q=Q[d.id]||(await quotes([d.id]))[d.id];const def=q?q.price:'';const v=prompt('成交價（元）。預設為目前價格：',def);if(v==null)return;const p=+v;if(!(p>0)){alert('價格不正確');return}d.log=d.log||[];d.log.push({date:todayTW(),amount:+d.amount,price:p,shares:+d.amount/p});save();render()}))}
+
+/* ---- 資料更新 ---- */
+async function refresh(){const ids=[...DB.holdings.map(h=>h.id),...DB.dca.map(d=>d.id)];$('pfStatus').textContent='更新報價中…';Q=await quotes(ids);
+  for(const d of DB.dca){try{const rows=(await fmS('TaiwanStockPrice',d.id,ago(95))).filter(x=>x.close>0).sort((a,b)=>a.date.localeCompare(b.date)).slice(-60);const hi=Math.max(...rows.map(x=>x.max||x.close)),last=Q[d.id]?Q[d.id].price:rows[rows.length-1].close;d._dd=hi>0?(1-last/hi)*100:null}catch(e){d._dd=null}}
+  const live=Object.values(Q).some(x=>x.live);$('pfStatus').textContent=(ids.length?(Object.keys(Q).length+'／'+new Set(ids).size+' 檔有價格｜'+(live?'即時報價':'FinMind 最近收盤')):'')+'｜'+new Date().toLocaleTimeString('zh-TW',{hour12:false});render()}
+
+/* ---- 表單 ---- */
+$('pfAdd').addEventListener('click',()=>{const id=$('pfId').value.trim().toUpperCase(),sh=+$('pfSh').value,cost=+$('pfCost').value;if(!/^\d{4,6}[A-Z]?$/.test(id)){alert('請輸入股票代碼，例如 2330');return}if(!(sh>0)||!(cost>0)){alert('股數與平均成本需大於 0');return}
+  const h={id,name:$('pfName').value.trim(),shares:sh,cost,stop:+$('pfStop').value||0,target:+$('pfTgt').value||0,rule:$('pfRule').value.trim()};if(h.stop&&h.stop>=cost&&!confirm('停損價高於或等於成本價，確定嗎？'))return;if(h.target&&h.target<=cost&&!confirm('目標價低於或等於成本價，確定嗎？'))return;
+  const i=DB.holdings.findIndex(x=>x.id===id);i>=0?DB.holdings[i]=h:DB.holdings.push(h);save();['pfId','pfName','pfSh','pfCost','pfStop','pfTgt','pfRule'].forEach(k=>$(k).value='');refresh()});
+$('pfRefresh').addEventListener('click',refresh);
+$('dcaAdd').addEventListener('click',()=>{const id=$('dcaId').value.trim().toUpperCase(),amt=+$('dcaAmt').value,day=Math.round(+$('dcaDay').value);if(!/^\d{4,6}[A-Z]?$/.test(id)||!(amt>0)||!(day>=1&&day<=28)){alert('請填代碼、每期金額與 1–28 的扣款日');return}const i=DB.dca.findIndex(x=>x.id===id);if(i>=0){DB.dca[i].amount=amt;DB.dca[i].day=day}else DB.dca.push({id,amount:amt,day,log:[]});save();['dcaId','dcaAmt','dcaDay'].forEach(k=>$(k).value='');refresh()});
+
+/* ---- 試算 ---- */
+$('simGo').addEventListener('click',async()=>{const id=$('simId').value.trim().toUpperCase(),M=+$('simAmt').value;if(!/^\d{4,6}[A-Z]?$/.test(id)||!(M>0)){alert('請填代碼與每月金額');return}$('simOut').innerHTML='<div class="xnote">取得歷史價格並試算中…</div>';
+  try{const rows=(await fmS('TaiwanStockPrice',id,ago(365*5+10))).filter(x=>x.close>0).sort((a,b)=>a.date.localeCompare(b.date));if(rows.length<120)throw Error('歷史資料不足（'+rows.length+' 日）');
+    const cl=rows.map(x=>x.close);let a={sh:0,inv:0},b={sh:0,cash:0,inv:0,buys:0},lm='';
+    rows.forEach((r,i)=>{const hi=Math.max(...cl.slice(Math.max(0,i-59),i+1)),m=r.date.slice(0,7);if(m!==lm){lm=m;a.sh+=M/r.close;a.inv+=M;b.cash+=M;b.inv+=M}if(b.cash>0&&r.close<=hi*.9){b.sh+=b.cash/r.close;b.cash=0;b.buys++}});
+    const last=cl[cl.length-1],va=a.sh*last,vb=b.sh*last+b.cash,years=(new Date(rows[rows.length-1].date)-new Date(rows[0].date))/864e5/365.25;
+    const fv=r=>{const m=r/1200;return M*((Math.pow(1+m,120)-1)/m)};
+    $('simOut').innerHTML=`<div class="tablewrap"><table><thead><tr><th>策略（${E(id)}，${E(rows[0].date)} ～ ${E(rows[rows.length-1].date)}，約 ${years.toFixed(1)} 年）</th><th class="num">累計投入</th><th class="num">期末價值</th><th class="num">報酬</th></tr></thead><tbody>
+    <tr><td>每月固定買（每月第一個交易日）</td><td class="num">${n0(a.inv)}</td><td class="num">${n0(va)}</td><td class="num ${va>=a.inv?'up':'down'}">${pc((va/a.inv-1)*100)}</td></tr>
+    <tr><td>等低點：現金先存，股價較 60 日高點回落 10% 才一次買進（共 ${b.buys} 次，剩餘現金 ${n0(b.cash)} 元仍計入）</td><td class="num">${n0(b.inv)}</td><td class="num">${n0(vb)}</td><td class="num ${vb>=b.inv?'up':'down'}">${pc((vb/b.inv-1)*100)}</td></tr></tbody></table></div>
+    <div class="xnote">回測使用未還原股利的收盤價，只呈現這段歷史的結果，不代表未來；等低點策略需要你真的等得住、也要有紀律地買進。</div>
+    <div class="subhead" style="margin-top:14px">10 年情境試算（每月 ${n0(M)} 元，固定年化報酬，月複利）</div><div class="tablewrap"><table><thead><tr><th>假設年化報酬</th><th class="num">累計投入</th><th class="num">10 年後價值</th><th class="num">增值</th></tr></thead><tbody>${[0,4,7,10].map(r=>{const v=r===0?M*120:fv(r);return`<tr><td>${r}%</td><td class="num">${n0(M*120)}</td><td class="num">${n0(v)}</td><td class="num">${n0(v-M*120)}</td></tr>`}).join('')}</tbody></table></div><div class="xnote">報酬率是假設值，不是預測；實際市場會上下波動、也可能長期為負。</div>`}
+  catch(e){$('simOut').innerHTML='<div class="xnote">試算失敗：'+E(e.message)+'</div>'}});
+
+/* ---- 盤中監控 ---- */
+const SEEN=(()=>{try{const j=JSON.parse(localStorage.getItem('pf_seen')||'{}');return j.d===todayTW()?new Set(j.k):new Set()}catch(e){return new Set()}})();
+const saveSeen=()=>{try{localStorage.setItem('pf_seen',JSON.stringify({d:todayTW(),k:[...SEEN]}))}catch(e){}};
+function relNews(id){try{return(window.__intel&&window.__intel.events||[]).filter(e=>e.stock===id&&(e.kind==='news'||e.kind==='mops')&&e.date>=ago(3)).sort((a,b)=>b.imp-a.imp||b.date.localeCompare(a.date)).slice(0,2).map(e=>({t:e.title,v:e.verify,d:e.dir}))}catch(e){return[]}}
+function push(kind,id,name,level,cls,msg){const k=todayTW()+'|'+id+'|'+kind+'|'+level;if(SEEN.has(k))return false;SEEN.add(k);saveSeen();const it={t:new Date().toLocaleTimeString('zh-TW',{hour12:false}),date:todayTW(),id,name,cls,msg,news:relNews(id)};DB.log.unshift(it);DB.log=DB.log.slice(0,60);save();
+  if(DB.set.notify&&typeof Notification!=='undefined'&&Notification.permission==='granted'){try{new Notification(id+' '+(name||'')+' 異動',{body:msg})}catch(e){}}return true}
+async function poll(force){const st=$('alStatus');if(!force&&!inSession()){st.textContent='目前非盤中（週一至週五 09:00–13:30），待機中。';return}
+  const ids=DB.holdings.map(h=>h.id);if(!ids.length){st.textContent='沒有持股可監控。';return}
+  const q=await quotes(ids);Object.assign(Q,q);await avgVol(ids);let n=0;const live=Object.values(q).some(x=>x.live);
+  for(const h of DB.holdings){const x=q[h.id];if(!x)continue;const nm=h.name||x.name||'';
+    if(x.pct!=null&&Math.abs(x.pct)>=DB.set.pct){const lv=Math.floor(Math.abs(x.pct)/1)*(x.pct<0?-1:1);if(push('pct',h.id,nm,lv,x.pct<0?'bad':'good',`${x.pct>=0?'上漲':'下跌'} ${Math.abs(x.pct).toFixed(2)}%，現價 ${n2(x.price)}（${x.live?'即時':'收盤'}）`))n++}
+    if(x.live&&x.vol&&AVG[h.id]){const r=x.vol/AVG[h.id];if(r>=DB.set.vol){const lv=Math.floor(r*2)/2;if(push('vol',h.id,nm,lv,'',`爆量：累計成交 ${n0(x.vol)} 張，已達 20 日均量的 ${r.toFixed(1)} 倍`))n++}}
+    if(h.stop&&x.price<=h.stop){if(push('stop',h.id,nm,'x','bad',`跌破停損價 ${n2(h.stop)}（現價 ${n2(x.price)}）。你的規則：${h.rule||'（未填）'}`))n++}
+    if(h.target&&x.price>=h.target){if(push('tgt',h.id,nm,'x','good',`到達目標價 ${n2(h.target)}（現價 ${n2(x.price)}）。你的規則：${h.rule||'（未填）'}`))n++}}
+  st.textContent=(live?'即時報價':'⚠ 中繼未連線，僅用最近收盤，無法反映盤中')+'｜'+new Date().toLocaleTimeString('zh-TW',{hour12:false})+'｜本次新增 '+n+' 則';renderLog();render();return n}
+function renderLog(){$('alLog').innerHTML=DB.log.length?DB.log.slice(0,25).map(a=>`<div class="al-item ${a.cls}"><b>${E(a.id)} ${E(a.name||'')}</b> <small>${E(a.date)} ${E(a.t)}</small><div>${E(a.msg)}</div>${a.news&&a.news.length?`<div class="xnote" style="margin:4px 0 0">相關消息：${a.news.map(n=>E(n.t)+'（'+E(n.v)+'）').join('；')}</div>`:'<div class="xnote" style="margin:4px 0 0">相關消息：情報分頁尚未載入此檔，或近 3 日沒有新聞／重訊。</div>'}</div>`).join(''):'<div class="xnote">尚無提醒紀錄。</div>'}
+let timer=null;const arm=()=>{clearInterval(timer);timer=null;if(DB.set.on){timer=setInterval(()=>poll(false).catch(()=>{}),30000);poll(false).catch(()=>{})}};
+$('alPct').value=DB.set.pct;$('alVol').value=DB.set.vol;$('alConc').value=DB.set.conc;$('alOn').checked=!!DB.set.on;$('alNotify').checked=!!DB.set.notify;
+for(const [i,k] of [['alPct','pct'],['alVol','vol'],['alConc','conc']])$(i).addEventListener('change',()=>{const v=+$(i).value;if(v>0){DB.set[k]=v;save();render()}});
+$('alOn').addEventListener('change',()=>{DB.set.on=$('alOn').checked;save();arm()});
+$('alNotify').addEventListener('change',async()=>{DB.set.notify=$('alNotify').checked;if(DB.set.notify&&typeof Notification!=='undefined'&&Notification.permission==='default'){try{await Notification.requestPermission()}catch(e){}}if(DB.set.notify&&(typeof Notification==='undefined'||Notification.permission!=='granted')){$('alStatus').textContent='瀏覽器未允許通知，只會在頁面內顯示提醒。'}save()});
+$('alNow').addEventListener('click',()=>poll(true).catch(e=>{$('alStatus').textContent='檢查失敗：'+e.message}));
+
+/* ---- 備份 ---- */
+$('pfExp').addEventListener('click',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({holdings:DB.holdings,dca:DB.dca,set:DB.set},null,1)],{type:'application/json'}));a.download='portfolio_backup_'+todayTW()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)});
+$('pfImp').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(!Array.isArray(j.holdings)&&!Array.isArray(j.dca))throw Error('格式不符');if(!confirm('匯入會取代目前的持股與定期定額資料，確定嗎？'))return;DB.holdings=(j.holdings||[]).filter(h=>h&&h.id&&h.shares>0&&h.cost>0);DB.dca=(j.dca||[]).filter(d=>d&&d.id&&d.amount>0&&d.day>=1);Object.assign(DB.set,j.set||{});save();refresh()}catch(err){alert('匯入失敗：'+err.message)}e.target.value=''});
+
+document.querySelector('.tab[data-tab="pf"]').addEventListener('click',()=>{refresh();renderLog()});
+render();renderLog();arm();
+window.__pf={poll,refresh,get db(){return DB},quotes};
 })();
 </script>
 </body></html>
