@@ -132,6 +132,27 @@ async function getNews(q, lang, days) {
   return { ok: true, source: "Google News RSS", q, lang, count: out.length, data: out };
 }
 
+const RSS_HOSTS = new Set(["tw.stock.yahoo.com", "www.cnbc.com", "feeds.content.dowjones.io", "feeds.marketwatch.com", "news.ltn.com.tw", "feeds.bbci.co.uk"]);
+async function getRss(feed) {
+  let pu;
+  try { pu = new URL(feed); } catch (e) { throw new Upstream("RSS 網址無效"); }
+  if (pu.protocol !== "https:" || !RSS_HOSTS.has(pu.hostname)) throw new Upstream("不在允許清單內的 RSS 來源");
+  let r;
+  try { r = await fetch(feed, { headers: { "User-Agent": UA, Accept: "application/rss+xml,text/xml,*/*" } }); } catch (e) { throw new Upstream("連不上上游：" + e.message); }
+  if (!r.ok) throw new Upstream("上游 HTTP " + r.status);
+  const xml = await r.text();
+  if (!xml.includes("<item")) throw new Upstream("RSS 沒有項目");
+  const out = [];
+  for (const blk of xml.split(/<item[ >]/).slice(1)) {
+    const title = tagOf(blk, "title"), d = new Date(tagOf(blk, "pubDate") || tagOf(blk, "dc:date"));
+    if (!title || isNaN(d)) continue;
+    const tp = new Date(d.getTime() + 8 * 3600e3).toISOString();
+    out.push({ title, source: "", sourceUrl: "", link: tagOf(blk, "link"), date: tp.slice(0, 10), time: tp.slice(11, 19) });
+    if (out.length >= 40) break;
+  }
+  return { ok: true, source: pu.hostname, count: out.length, data: out };
+}
+
 export default {
   async fetch(req) {
     const origin = req.headers.get("Origin");
@@ -164,6 +185,10 @@ export default {
         const qq = (u.searchParams.get("q") || "").trim(), lang = u.searchParams.get("lang") || "zh", days = parseInt(u.searchParams.get("days") || "7", 10);
         if (qq.length < 1 || qq.length > 80 || /[\x00-\x1f]/.test(qq) || !GN_LANG[lang] || !(days >= 1 && days <= 30)) return send(400, { ok: false, error: "q 需為 1–80 字、lang 為 zh/en、days 為 1–30" });
         out = await getNews(qq, lang, days); ttl = 300;
+      } else if (u.pathname === "/rss") {
+        const feed = (u.searchParams.get("u") || "").trim();
+        if (feed.length < 8 || feed.length > 300) return send(400, { ok: false, error: "缺少 u（RSS 網址）" });
+        out = await getRss(feed); ttl = 180;
       } else if (u.pathname === "/mops") {
         out = await getMops(); ttl = 120;
       } else return send(404, { ok: false, error: "not found" });

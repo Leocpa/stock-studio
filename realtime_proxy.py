@@ -256,6 +256,46 @@ def get_news(q, lang, days):
     return {"ok": True, "source": "Google News RSS", "q": q, "lang": lang, "count": len(out), "data": out}
 
 
+RSS_HOSTS = {"tw.stock.yahoo.com", "www.cnbc.com", "feeds.content.dowjones.io", "feeds.marketwatch.com", "news.ltn.com.tw", "feeds.bbci.co.uk"}
+
+
+def get_rss(feed):
+    """白名單內的一般 RSS 2.0 來源（Yahoo 股市、CNBC、MarketWatch…）。"""
+    import email.utils
+    import datetime
+    import xml.etree.ElementTree as ET
+    pu = urllib.parse.urlparse(feed)
+    if pu.scheme != "https" or pu.hostname not in RSS_HOSTS:
+        raise Upstream("不在允許清單內的 RSS 來源")
+    req = urllib.request.Request(feed, headers={"User-Agent": UA, "Accept": "application/rss+xml,text/xml,*/*"})
+    raw = _open(req, timeout=15)
+    try:
+        root = ET.fromstring(raw)
+    except ET.ParseError:
+        raise Upstream("RSS 回傳不是有效的 XML")
+    tz = datetime.timezone(datetime.timedelta(hours=8))
+    out = []
+    for it in root.iter("item"):
+        title = (it.findtext("title") or "").strip()
+        ds = it.findtext("pubDate") or it.findtext("{http://purl.org/dc/elements/1.1/}date") or ""
+        try:
+            try:
+                dt = email.utils.parsedate_to_datetime(ds)
+            except Exception:
+                dt = datetime.datetime.fromisoformat(ds.replace("Z", "+00:00"))
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=datetime.timezone.utc)
+            dt = dt.astimezone(tz)
+            date, tm = dt.strftime("%Y-%m-%d"), dt.strftime("%H:%M:%S")
+        except Exception:
+            date, tm = "", ""
+        if title and date:
+            out.append({"title": title, "source": "", "sourceUrl": "", "link": (it.findtext("link") or "").strip(), "date": date, "time": tm})
+        if len(out) >= 40:
+            break
+    return {"ok": True, "source": pu.hostname, "count": len(out), "data": out}
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "RealtimeProxy/1.0"
 
@@ -309,6 +349,11 @@ class Handler(BaseHTTPRequestHandler):
                 if not (1 <= len(qq) <= 80) or re.search(r"[\x00-\x1f]", qq) or lang not in _GN_LANG or not (1 <= days <= 30):
                     return self._send(400, {"ok": False, "error": "q 需為 1–80 字、lang 為 zh/en、days 為 1–30"})
                 return self._send(200, _cached(("n", qq, lang, days), lambda: get_news(qq, lang, days), ttl=300))
+            if u.path == "/rss":
+                feed = (q.get("u") or [""])[0].strip()
+                if not (8 <= len(feed) <= 300):
+                    return self._send(400, {"ok": False, "error": "缺少 u（RSS 網址）"})
+                return self._send(200, _cached(("r", feed), lambda: get_rss(feed), ttl=180))
             if u.path == "/mops":
                 return self._send(200, _cached(("m",), get_mops, ttl=120))
             self._send(404, {"ok": False, "error": "not found"})
