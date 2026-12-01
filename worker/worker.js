@@ -110,6 +110,14 @@ async function getMops() {
 const GN_LANG = { zh: "hl=zh-TW&gl=TW&ceid=TW:zh-Hant", en: "hl=en-US&gl=US&ceid=US:en" };
 const xmlText = (s) => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&").trim();
 const tagOf = (blk, t) => { const m = blk.match(new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`)); return m ? xmlText(m[1]) : ""; };
+const summaryOf = (blk, title) => {
+  let raw = tagOf(blk, "description") || tagOf(blk, "content:encoded");
+  const txt = xmlText(raw.replace(/<[^>]+>/g, " ")).replace(/<[^>]+>/g, " ").replace(/&nbsp;|\u00a0/g, " ").replace(/\s+/g, " ").trim();
+  if (txt.length < 25) return "";
+  const t = title.replace(/\s+/g, ""), x = txt.replace(/\s+/g, "");
+  if (t && x.startsWith(t) && x.length < t.length + 40) return "";
+  return txt.slice(0, 220);
+};
 async function getNews(q, lang, days) {
   const url = `https://news.google.com/rss/search?q=${encodeURIComponent(q + ` when:${days}d`)}&${GN_LANG[lang]}`;
   let r;
@@ -126,7 +134,7 @@ async function getNews(q, lang, days) {
     const d = new Date(tagOf(blk, "pubDate"));
     if (!title || isNaN(d)) continue;
     const tp = new Date(d.getTime() + 8 * 3600e3).toISOString();
-    out.push({ title, source: src, sourceUrl: srcUrl, link: tagOf(blk, "link"), date: tp.slice(0, 10), time: tp.slice(11, 19) });
+    out.push({ title, source: src, sourceUrl: srcUrl, link: tagOf(blk, "link"), date: tp.slice(0, 10), time: tp.slice(11, 19), summary: summaryOf(blk, title) });
     if (out.length >= 40) break;
   }
   return { ok: true, source: "Google News RSS", q, lang, count: out.length, data: out };
@@ -147,7 +155,7 @@ async function getRss(feed) {
     const title = tagOf(blk, "title"), d = new Date(tagOf(blk, "pubDate") || tagOf(blk, "dc:date"));
     if (!title || isNaN(d)) continue;
     const tp = new Date(d.getTime() + 8 * 3600e3).toISOString();
-    out.push({ title, source: "", sourceUrl: "", link: tagOf(blk, "link"), date: tp.slice(0, 10), time: tp.slice(11, 19) });
+    out.push({ title, source: "", sourceUrl: "", link: tagOf(blk, "link"), date: tp.slice(0, 10), time: tp.slice(11, 19), summary: summaryOf(blk, title) });
     if (out.length >= 40) break;
   }
   return { ok: true, source: pu.hostname, count: out.length, data: out };

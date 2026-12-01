@@ -1,0 +1,33 @@
+name: news-snapshot
+# 備援：每 10 分鐘抓一次新聞，寫到 news-data 分支的 news.json（只保留最新一筆，不會讓倉庫變肥）。
+# 網頁在本機中繼（run_realtime.bat）連不上時，會改讀這份快照。
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: news-snapshot
+  cancel-in-progress: true
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch news
+        run: python scripts/fetch_news.py
+      - name: Publish snapshot to news-data branch
+        run: |
+          mkdir -p /tmp/snap && cp news.json /tmp/snap/news.json
+          cd /tmp/snap
+          git init -q -b news-data
+          git config user.name "news-snapshot"
+          git config user.email "actions@users.noreply.github.com"
+          git add news.json
+          git commit -q -m "news snapshot $(date -u +%FT%TZ)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" news-data

@@ -48,7 +48,7 @@ window.ownerReady=(async()=>{const H='8577453386269d5d1f1a639bf1aa31cdb3118a7491
 <header class="topbar"><div class="brand"><div class="logo">⌁</div><div><h1>STOCK SKILL STUDIO</h1><p>股票技術面 × 基本面 × Claude Skill 產生器</p></div></div><div class="status"><i id="serverDot" class="dot"></i><span id="serverStatus">檢查本機 API…</span></div></header>
 <section class="hero"><div><div class="eyebrow">PROFESSIONAL RESEARCH WORKBENCH</div><h2>把研究方法，變成可重複執行的投資技能</h2><p>日線 / 週線 · 基本面評估 · Fibonacci · Elliott Wave · 模型費用追蹤</p></div><div class="pill">繁體中文 · 可離線試用</div></section>
 <div class="layout">
-<aside class="panel"><div class="panel-title"><h3>01　分析參數</h3><span>Analysis setup</span></div><div class="formbody">
+<div class="sidecol"><aside class="panel"><div class="panel-title"><h3>01　分析參數</h3><span>Analysis setup</span></div><div class="formbody">
 <div class="row2"><div class="field"><label for="ticker">股票／期貨代碼</label><input id="ticker" value="2330" placeholder="股票 2330；台指期 TX" list="futList"><datalist id="futList"><option value="TX">臺股期貨（台指期）</option><option value="MTX">小型臺指期貨</option><option value="TMF">微型臺指期貨</option><option value="TE">電子期貨</option><option value="TF">金融期貨</option><option value="GTF">櫃買期貨</option><option value="XIF">非金電期貨</option></datalist></div><div class="field"><label for="company">公司名稱（選填）</label><input id="company" value="台積電" placeholder="公司名稱"></div></div>
 <button class="btn primary full" id="goBtn" style="margin:-4px 0 16px">🔍 查詢此代碼（抓日 K＋財報並產生報告）</button>
 <div class="field"><label for="market">資料市場</label><select id="market"><option value="TWSE">臺灣上市 TWSE</option><option value="TPEX">臺灣上櫃 TPEX（僅 FinMind）</option><option value="FUT">期貨（台指期 TX、小型 MTX、電子 TE、金融 TF…）</option><option value="OTHER">其他市場（匯入 CSV）</option></select></div><div class="field" id="futModeField" style="display:none"><label for="futMode">期貨連續月</label><select id="futMode"><option value="near">近月合約（結算日後換下一月）</option><option value="main">主力合約（每日成交量最大）</option></select></div>
@@ -68,7 +68,8 @@ window.ownerReady=(async()=>{const H='8577453386269d5d1f1a639bf1aa31cdb3118a7491
 <div class="actions"><button class="btn primary full" id="previewBtn">產生免費預覽（不呼叫 API）</button><button class="btn full needs-server" id="aiBtn">使用所選 AI 正式產生</button><button class="btn full outline needs-server" id="allBtn">三平台各產生一次並比較費用</button></div>
 <p class="hint needs-server">正式 AI 需要本機伺服器的環境變數 API Key。三平台比較使用 Claude Sonnet、OpenAI GPT-4.1 mini、Gemini Flash，實際逐一計費。</p>
 </div></aside>
-<main class="panel main"><div class="tabbar"><button class="tab active" data-tab="analysis">技術 × 基本面報告</button><button class="tab" data-tab="news">新聞情報</button><button class="tab" data-tab="pf">我的持股</button><button class="tab" data-tab="pick">AI 選股</button><button class="tab owner-only" data-tab="skill">Claude Skill</button><button class="tab owner-only" data-tab="cost">Token / API 費用</button></div>
+<nav class="panel navpanel" aria-label="新聞情報中心"><div class="panel-title"><h3>03｜新聞情報中心</h3><span>News &amp; Intelligence</span></div><div class="formbody"><button class="tab navnews" data-tab="news" type="button"><span class="navico">📰</span><span class="navtxt"><b>進入新聞情報中心</b><small id="navNewsNote">各大媒體頭條、個股新聞、重訊、法人、營收</small></span><span class="navbadge" id="navNewsBadge" style="display:none"></span></button></div></nav></div>
+<main class="panel main"><div class="tabbar"><button class="tab active" data-tab="analysis">技術 × 基本面報告</button><button class="tab" data-tab="pf">我的持股</button><button class="tab" data-tab="pick">AI 選股</button><button class="tab owner-only" data-tab="skill">Claude Skill</button><button class="tab owner-only" data-tab="cost">Token / API 費用</button></div>
 <div class="tabview active" id="view-analysis"><div class="split"><div><div class="eyebrow">LIVE ANALYSIS WORKSPACE</div><h3 id="stockTitle" style="margin:5px 0 0;font-size:22px">2330 台積電</h3></div><span class="chip" id="reportMode">等待資料</span></div>
 <div class="metrics" style="margin-top:20px"><div class="metric"><div class="k">最新收盤價</div><div class="v" id="priceValue">—</div><div class="s" id="priceDate">—</div></div><div class="metric"><div class="k">SMA 5 / SMA 20</div><div class="v" id="maValue" style="font-size:18px">—</div><div class="s">簡單移動平均線</div></div><div class="metric"><div class="k">RSI (14)</div><div class="v" id="rsiValue">—</div><div class="s" id="rsiText">動能</div></div><div class="metric"><div class="k">ADX (14)</div><div class="v" id="adxValue">—</div><div class="s">趨勢強度</div></div></div>
 <div class="live" id="liveBox" style="display:none"></div>
@@ -82,6 +83,14 @@ window.ownerReady=(async()=>{const H='8577453386269d5d1f1a639bf1aa31cdb3118a7491
 正式 AI 分析需啟動隨附的 Python 本機伺服器並設定對應平台 API Key。</pre></div><div id="extras"></div>
 </div>
 <div class="tabview" id="view-news"><style>
+.sidecol{display:flex;flex-direction:column;gap:22px;min-width:0}
+.navpanel .formbody{padding:14px}.navnews{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid var(--line);border-radius:13px;background:linear-gradient(135deg,#12343a,#102235);color:var(--text);padding:14px 15px;border-bottom:1px solid var(--line)}.navnews:hover{border-color:var(--aqua)}.navnews.active{border-color:var(--aqua);color:var(--text)}.navico{font-size:24px}.navtxt{display:flex;flex-direction:column;min-width:0;flex:1}.navtxt b{font-size:15.5px}.navtxt small{color:var(--muted);font-weight:400;font-size:12px;line-height:1.4}.navbadge{background:#5a3b00;color:#ffe2a8;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:700}
+body.newsmode .hero,body.newsmode .sidecol,body.newsmode .tabbar{display:none}body.newsmode .layout{grid-template-columns:1fr}body.newsmode .main{border-radius:17px}
+.nwtop{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap}.nwgo{display:flex;gap:8px;flex-wrap:wrap}.nwh span{font-size:18px;color:var(--blue);font-weight:500}
+.nwsum{font-size:13.5px;color:var(--text);margin:2px 0 4px;line-height:1.6}.nwsum b{color:var(--aqua);margin-right:8px;font-size:12px}.nwsum .tg{margin-left:8px;border-radius:6px;padding:1px 7px;border:1px solid #365066;background:#1a3345;color:#b5c9d2;font-size:11px;opacity:.75}
+.nwtime{margin-left:auto;font-size:12px;color:var(--muted);font-weight:500;white-space:nowrap}
+.nwstk{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0 2px;font-size:12px}.nwstk .tg{border-radius:6px;padding:1px 8px;border:1px solid #365066;background:#1a3345;color:#b5c9d2;font-size:11.5px}.nwstk .tg.hi{color:var(--gold);border-color:#8a7440}.nwstk .tg.off{color:#9fd0ff;border-color:#3d6c9a}
+.nwlinks{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0 2px;font-size:12.5px}.nwread{background:#12343a;border:1px solid var(--aqua);color:var(--aqua)!important;text-decoration:none;border-radius:8px;padding:3px 11px;font-weight:700}.nwread:hover{background:#16454a}.nwsrc{color:var(--blue);text-decoration:none;border:1px solid #2a4660;border-radius:6px;padding:1px 8px}.nwsrc:hover{text-decoration:underline}
 .nwh{margin:5px 0 4px;font-size:26px;letter-spacing:.2px}.nwh span{color:var(--blue)}
 .nwpills{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 6px}.nwpills button{background:var(--panel2);border:1px solid var(--line);color:var(--muted);padding:5px 14px;border-radius:999px;font-size:13px}.nwpills button.on{color:var(--text);border-color:var(--aqua);background:#12343a}
 .nwfocus{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;margin:14px 0 6px;border-top:1px solid var(--line);padding-top:16px}@media(max-width:860px){.nwfocus{grid-template-columns:1fr}}
@@ -99,17 +108,17 @@ window.ownerReady=(async()=>{const H='8577453386269d5d1f1a639bf1aa31cdb3118a7491
 .nwnew{font-style:normal;background:#5a3b00;color:#ffe2a8;border-radius:6px;padding:0 6px;font-size:11px;font-weight:600}
 .nwx{font-size:13px;color:var(--muted);margin:2px 0}.nwx b{color:var(--text);font-weight:600}.nwc details{font-size:12.5px;color:var(--muted);margin-top:2px;border:0;background:none;padding:0;border-radius:0}.nwc details summary{cursor:pointer;color:var(--blue)}.nwc details div{margin:3px 0;white-space:pre-line}
 .nwset{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:18px 0;background:var(--panel2)}.nwset summary{cursor:pointer;font-weight:700}
-</style><div class="eyebrow">NEWS &amp; INTELLIGENCE</div><h3 class="nwh">焦點新聞 <span>›</span></h3>
+</style><div class="nwtop"><div><div class="eyebrow">03｜NEWS &amp; INTELLIGENCE CENTER</div><h3 class="nwh">新聞情報中心　<span>焦點新聞 ›</span></h3></div><div class="nwgo"><button class="btn outline" id="nwBack" type="button">← 返回分析工作台</button><button class="btn outline" data-go="pf" type="button">我的持股</button><button class="btn outline" data-go="pick" type="button">AI 選股</button></div></div>
 <p class="muted" style="margin:0 0 4px">各大媒體頭條、追蹤個股新聞、公司重訊、三大法人與月營收合併在同一個畫面，同一事件跨媒體會合併並標出報導家數。<b>利多／利空、重要度與查證標籤預設是關鍵字規則（標「規則」），擁有者可再用 AI 分析（標「AI」）；皆不是投資建議。</b>需本機中繼（run_realtime.bat）或 Cloudflare Worker。</p>
 <div class="nwpills" id="nwPills"><button data-c="" class="on">全部</button><button data-c="tw">台灣財經</button><button data-c="tech">科技</button><button data-c="intl">國際</button><button data-c="stock">追蹤個股</button><button data-c="mops">官方重訊</button><button data-c="inst">三大法人</button><button data-c="rev">月營收</button><button data-c="kw">我的關鍵字</button></div>
-<div class="intel-bar"><div class="field"><label for="nwQ">搜尋</label><input id="nwQ" placeholder="公司、代碼或關鍵字"></div><div class="field"><label for="nwRange">時間範圍</label><select id="nwRange"><option value="1">近 1 小時</option><option value="3">近 3 小時</option><option value="12">近 12 小時</option><option value="24" selected>近 24 小時</option><option value="72">近 3 天</option><option value="168">近 7 天</option></select></div><div class="field"><label for="nwDir">方向</label><select id="nwDir"><option value="">全部</option><option value="bull">利多</option><option value="bear">利空</option></select></div><div class="field"><label for="nwMops">重訊顯示範圍</label><select id="nwMops"><option value="key" selected>重要＋追蹤個股</option><option value="all">全部重訊</option><option value="off">不顯示</option></select></div></div>
+<div class="intel-bar"><div class="field"><label for="nwQ">搜尋</label><input id="nwQ" placeholder="公司、代碼或關鍵字"></div><div class="field"><label for="nwRange">時間範圍</label><select id="nwRange"><option value="1">近 1 小時</option><option value="3">近 3 小時</option><option value="12">近 12 小時</option><option value="24" selected>近 24 小時</option><option value="72">近 3 天</option><option value="168">近 7 天</option></select></div><div class="field"><label for="nwDir">方向</label><select id="nwDir"><option value="">全部</option><option value="bull">利多</option><option value="bear">利空</option><option value="neu">中性</option></select></div><div class="field"><label for="nwMops">重訊顯示範圍</label><select id="nwMops"><option value="key" selected>重要＋追蹤個股</option><option value="all">全部重訊</option><option value="off">不顯示</option></select></div></div>
 <div class="intel-chk"><button class="btn primary" id="nwGo">立即更新</button><label><input type="checkbox" id="nwAuto" checked>自動更新（每 3 分鐘）</label><label><input type="checkbox" id="nwOnly">只看追蹤／持股相關</label><label><input type="checkbox" id="nwMerge" checked>合併同一事件</label><label><input type="checkbox" id="nwIcons" checked>顯示網站圖示</label><button class="btn outline" id="nwRead">全部標為已讀</button><span class="xnote" id="nwStatus">開啟後自動載入。</span></div>
 <div id="nwFocus"></div><div id="nwList"></div>
 <details class="nwset" id="nwSettings"><summary>來源與設定：追蹤代碼、新聞來源、提醒、AI、每日簡報</summary>
 <div class="field" style="margin:10px 0 6px"><label for="inWatch">追蹤代碼（逗號分隔，最多 8 檔；決定個股新聞、法人、營收與重訊提醒）</label><input id="inWatch" placeholder="例如 2330,2303"></div>
 <div class="field" style="margin:6px 0"><label for="inEn">國際新聞關鍵字（英文，逗號分隔，最多 3 組；經中繼向 Google 新聞查詢）</label><input id="inEn" placeholder="TSMC supply chain, semiconductor export controls"></div>
 <div class="field" style="margin:6px 0"><label for="nwKw">自訂關鍵字新聞（Google 新聞，會出現在「我的關鍵字」）</label><input id="nwKw" placeholder="例如：輝達 台積電 CoWoS"></div>
-<div class="subhead" style="margin:12px 0 4px">新聞來源（可取消勾選；數字＝本次取得則數，✗＝失敗）</div><div class="intel-chk" id="nwSrc"></div>
+<div class="field" style="margin:6px 0"><label for="nwWorker">備援：Cloudflare Worker 網址（選填；本機中繼沒開時改用，例如 https://xxx.workers.dev）</label><input id="nwWorker" placeholder="https://realtime-proxy.你的帳號.workers.dev"></div><div class="intel-chk"><label><input type="checkbox" id="nwSnap" checked>中繼與 Worker 都不通時，改讀 GitHub 備援快照（約每 10 分鐘更新，不需開電腦程式）</label><span class="xnote" id="nwPath">目前資料路徑：尚未載入</span></div><div class="subhead" style="margin:12px 0 4px">新聞來源（可取消勾選；數字＝本次取得則數，✗＝失敗）</div><div class="intel-chk" id="nwSrc"></div>
 <div class="subhead" style="margin:12px 0 4px">提醒（網頁需開著）</div>
 <div class="intel-chk"><label><input type="checkbox" id="nwAlert">重大新聞／重訊提醒（鈴聲／語音）</label><label><input type="checkbox" id="nwSys">系統通知（彈窗，可在別的分頁或視窗最小化時收到）</label><button class="btn outline" id="nwTest">測試通知</button><button class="btn outline" id="nwDiag">測試中繼連線</button></div>
 <div class="xnote" id="inStatus">按「立即更新」載入。</div>
@@ -212,7 +221,7 @@ function renderCosts(){let h=state.history,inp=h.reduce((a,x)=>a+(+x.usage.input
 function setBusy(b){state.isBusy=b;['aiBtn','allBtn','previewBtn','fetchBtn','goBtn'].forEach(x=>$(x).disabled=b)}
 function status(s){$('dataStatus').textContent=s}
 function showReport(t,mode,model=''){state.report=t;state.lastMode=mode;state.currentModel=model;$('reportPre').textContent=t;$('reportMode').textContent=(mode==='api'?'真實 API：'+model:state.demo?'虛構測試 · 本機預覽':'本機預覽')}
-function tab(name){if(name==='analysis')setTimeout(drawAdv,0);document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===name));document.querySelectorAll('.tabview').forEach(x=>x.classList.toggle('active',x.id==='view-'+name))}
+function tab(name){document.body.classList.toggle('newsmode',name==='news');window.scrollTo(0,0);if(name==='analysis')setTimeout(drawAdv,0);document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===name));document.querySelectorAll('.tabview').forEach(x=>x.classList.toggle('active',x.id==='view-'+name))}
 async function apiPost(url,data){let r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}),o=await r.json();if(!r.ok)throw Error(o.error||'API 服務錯誤');return o}
 async function callModel(model,prompt){let r=await apiPost('/api/generate',{model,prompt,max_tokens:maxTokens()});record(r);return r}
 async function ai(multiple=false){try{financial();if(!state.bars.length&&!$('fin').value.trim())throw Error('請先載入可驗證的 OHLCV 或財報資料，避免付費產生無資料的分析。');setBusy(true);let prompt=apiPrompt(),selected=$('model').value,models=multiple?['claude-sonnet-5-5','gpt-4.1-mini','gemini-2.5-flash']:[selected],out=[];for(let [ix,m] of models.entries()){status(`正式呼叫 ${ix+1}/${models.length}：${m}…`);try{let r=await callModel(m,prompt);out.push(`## ${MODELS[m].provider} / ${m}\n\n${r.content}\n\n---\n本次供應商回報：輸入 ${r.usage.input}、輸出 ${r.usage.output} Token；費用 ${usd(priceOf(m,r.usage))}`)}catch(e){out.push(`## ${m}\n無法產生：${e.message}`)}}showReport((multiple?'# 三平台股票分析比較\n\n':'')+out.join('\n\n---\n\n'),'api',multiple?'三平台比較':selected);tab('analysis');status('已完成呼叫。實際使用量與費用詳見「Token / API 費用」分頁。')}catch(e){status('⚠ '+e.message)}finally{setBusy(false)}}
@@ -420,7 +429,7 @@ window.addEventListener('resize',()=>drawAdv());
 // ===== 盤中即時報價（經由本機 realtime_proxy.py 取得證交所／期交所 MIS 報價）=====
 const RT_LOCAL='http://127.0.0.1:8765',RT_DL='https://raw.githubusercontent.com/Leocpa/stock-studio/main/realtime_proxy.py';
 let rtTimer=null,rtLast='';
-const rtBase=()=>{try{return(localStorage.getItem('rt_base')||RT_LOCAL).replace(/\/+$/,'')}catch(e){return RT_LOCAL}};
+const rtBase=()=>{if(window.__rtOverride)return window.__rtOverride;try{return(localStorage.getItem('rt_base')||RT_LOCAL).replace(/\/+$/,'')}catch(e){return RT_LOCAL}};
 try{const q=new URLSearchParams(location.search).get('rt');if(q){/^https?:\/\//.test(q)?localStorage.setItem('rt_base',q):localStorage.removeItem('rt_base')}}catch(e){}
 const rtN=(x,d=2)=>x==null||!Number.isFinite(x)?'—':fmt(x,d);
 function rtTaipeiNow(){return new Date().toLocaleString('sv-SE',{timeZone:'Asia/Taipei'})}
@@ -987,10 +996,11 @@ window.__brief={run};
 </script>
 
 <script>
-/* ===== 新聞情報：各大網站頭條＋追蹤個股新聞／重訊／法人／營收（Google 新聞風格） ===== */
+/* ===== 新聞情報中心：各大網站頭條＋追蹤個股新聞／重訊／法人／營收（Google 新聞風格） ===== */
 (function(){
 const $=id=>document.getElementById(id),E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={g:(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:v}catch(e){return d}},s:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+const SNAP_URL='https://raw.githubusercontent.com/Leocpa/stock-studio/news-data/news.json',MOPS_URL='https://mops.twse.com.tw/mops/web/t05sr01_1';
 const SRC=[
  {id:'cnyes',n:'鉅亨網',g:'tw',q:'site:news.cnyes.com',l:'zh',dom:'news.cnyes.com'},
  {id:'udn',n:'經濟日報',g:'tw',q:'site:money.udn.com',l:'zh',dom:'money.udn.com'},
@@ -1007,52 +1017,73 @@ const SRC=[
  {id:'mw',n:'MarketWatch',g:'intl',rss:'https://feeds.content.dowjones.io/public/rss/mw_topstories',dom:'marketwatch.com'},
  {id:'nikkei',n:'Nikkei Asia',g:'intl',q:'site:asia.nikkei.com',l:'en',dom:'asia.nikkei.com'}];
 const GL={tw:'台灣財經',tech:'科技',intl:'國際',stock:'追蹤個股',mops:'官方重訊',inst:'三大法人',rev:'月營收',kw:'我的關鍵字'};
-let GEN=[],EVI=[],ITEMS=[],CL=[],FRESH=new Set(),busy=false,lastAt=0,INFO=null,STAT={},seeded=false,SEEN=new Set(),relayErr=null,CAT='',mbusy=false;
+const PATHN={relay:'本機中繼',worker:'Cloudflare Worker',snap:'GitHub 備援快照',none:'無（只有 FinMind 資料）'};
+let GEN=[],EVI=[],ITEMS=[],CL=[],FRESH=new Set(),busy=false,lastAt=0,INFO=null,STAT={},seeded=false,SEEN=new Set(),CAT='',mbusy=false,PATH='',SNAPAT='',IDX=null;
 const safeUrl=u=>/^https?:\/\//i.test(u||'')?u:'';
 const hostOf=u=>{try{const h=new URL(u).hostname;return /(^|\.)google\.com$/.test(h)?'':h}catch(e){return''}};
 const norm=s=>String(s).toLowerCase().replace(/[\s　，。、：；！？「」『』（）()\[\]【】《》\-—_|｜·,.:;!?'"“”‘’%％]/g,'');
 const bi=s=>{const o=new Set();for(let i=0;i<s.length-1;i++)o.add(s.slice(i,i+2));return o};
 const jac=(a,b)=>{let i=0;for(const x of a)if(b.has(x))i++;return i/(a.size+b.size-i||1)};
-const hhmm=ts=>new Date(ts).toLocaleTimeString('zh-TW',{hour12:false,hour:'2-digit',minute:'2-digit',timeZone:'Asia/Taipei'});
-const dmd=ts=>new Date(ts).toLocaleDateString('zh-TW',{month:'numeric',day:'numeric',timeZone:'Asia/Taipei'});
+const tp=(ts,o)=>new Date(ts).toLocaleString('zh-TW',Object.assign({hour12:false,timeZone:'Asia/Taipei'},o));
+const hhmm=ts=>tp(ts,{hour:'2-digit',minute:'2-digit'}),dmd=ts=>tp(ts,{month:'numeric',day:'numeric'});
+const absT=it=>it.dateOnly?tp(it.ts,{month:'2-digit',day:'2-digit'}):tp(it.ts,{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
 const hue=s=>{let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))%360;return h};
-function rel(it){if(it.dateOnly)return dmd(it.ts);const m=Math.floor((Date.now()-it.ts)/60000);if(m<1)return'剛剛';if(m<60)return m+' 分鐘前';if(m<1440)return Math.floor(m/60)+' 小時前';if(m<4320)return Math.floor(m/1440)+' 天前';return dmd(it.ts)}
+function rel(it){if(it.dateOnly)return'';const m=Math.floor((Date.now()-it.ts)/60000);if(m<1)return'剛剛';if(m<60)return m+' 分鐘前';if(m<1440)return Math.floor(m/60)+' 小時前';if(m<4320)return Math.floor(m/1440)+' 天前';return''}
 function selected(){return[...document.querySelectorAll('#nwSrc input[data-s]:checked')].map(x=>x.dataset.s)}
 function buildChips(){const saved=LS.g('nw_src','');const on=saved?new Set(saved.split(',')):new Set(SRC.map(s=>s.id));
   $('nwSrc').innerHTML=SRC.map(s=>`<label title="${E(GL[s.g])}"><input type="checkbox" data-s="${s.id}" ${on.has(s.id)?'checked':''}>${E(s.n)}<span class="muted" id="nws_${s.id}" style="font-size:11px"></span></label>`).join('');
   $('nwSrc').addEventListener('change',()=>LS.s('nw_src',selected().join(',')))}
+const probe=async b=>{try{const r=await fetch(b+'/health',{cache:'no-store',signal:AbortSignal.timeout(4000)});return r.ok}catch(e){return false}};
+const altBase=()=>{const a=($('nwWorker').value||'').trim().replace(/\/+$/,'');return/^https:\/\/[^\s]+$/.test(a)?a:''};
 async function pull(s,days){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),18000);try{
   const url=s.rss?rtBase()+'/rss?u='+encodeURIComponent(s.rss):rtBase()+'/news?q='+encodeURIComponent(s.q)+'&lang='+s.l+'&days='+days;
   const r=await fetch(url,{signal:ac.signal,cache:'no-store'});const j=await r.json();if(!j.ok)throw Error(j.error||'relay');return j.data}finally{clearTimeout(tm)}}
-function mk(s,x){const ts=Date.parse(x.date+'T'+(x.time||'00:00:00')+'+08:00');if(!(ts>0))return null;const pub=x.source||s.n,t=window.__intel.tag(x.title,'');
-  return{title:x.title,link:x.link,ts,pub,pubs:[pub],g:s.g,key:norm(x.title).slice(0,60),imp:t.imp,dir:t.dir,rumor:t.rumor,dom:hostOf(x.sourceUrl)||s.dom,n:1}}
-/* intel 事件 → 統一項目 */
+async function pullSnap(){const r=await fetch(SNAP_URL+'?t='+Math.floor(Date.now()/300000),{signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('HTTP '+r.status);const j=await r.json();if(!j||!Array.isArray(j.items))throw Error('格式不符');return j}
+function mk(s,x){const link=safeUrl(x.link),ts=Date.parse(x.date+'T'+(x.time||'00:00:00')+'+08:00');if(!link||!(ts>0)||!x.title)return null;const pub=x.source||s.n,t=window.__intel.tag(x.title,x.summary||'');
+  return{title:x.title,link,ts,pub,pubs:[pub],srcs:[{name:pub,link}],g:s.g,key:norm(x.title).slice(0,60)+'|'+pub,imp:t.imp,dir:t.dir,rumor:t.rumor,dom:hostOf(x.sourceUrl)||s.dom,n:1,summary:(x.summary||'').trim()}}
 const KLB={mops:'官方重訊',news:'個股新聞',intl:'國際新聞',inst:'三大法人',rev:'月營收'};
 function evItems(evs){const out=[];for(const e of evs||[]){const ts=Date.parse(e.date+'T'+(e.time||'12:00:00')+'+08:00');if(!(ts>0))continue;
-  const nm=e.name||(INFO&&INFO[e.stock]?INFO[e.stock].name:''),g={mops:'mops',news:'stock',intl:'intl',inst:'inst',rev:'rev'}[e.kind]||'stock',pubs=(e.kind==='inst'||e.kind==='rev')?[KLB[e.kind]]:[...new Set((e.sources||[]).map(s=>s.name))],link=((e.sources||[]).find(s=>s.link)||{}).link||'';
-  const lead=e.stock&&e.kind!=='intl'?(nm?nm+'（'+e.stock+'）':e.stock):'',hk=e.date+'|'+e.time+'|'+e.stock+'|'+(e.title||'').slice(0,24);
-  out.push({title:(e.kind==='mops'?'【重訊】':'')+(lead?lead+' ':'')+(e.zh||e.title),link:e.kind==='mops'?'https://mops.twse.com.tw/mops/web/t05sr01_1':link,ts,dateOnly:!e.time,pub:pubs.slice(0,3).join('、')||KLB[e.kind],pubs:pubs.length?pubs:[KLB[e.kind]],g,
-    key:e.kind==='mops'?'mops|'+hk:'ev|'+[e.kind,e.stock,e.date,(e.title||'').slice(0,40)].join('|'),official:e.kind==='mops',imp:e.imp,dir:e.dir,rumor:!!e.rumor,ev:e,n:e.n||Math.max(1,pubs.length),hk,dom:e.kind==='mops'?'mops.twse.com.tw':hostOf(link),stock:e.stock})}return out}
+  const nm=e.name||(INFO&&INFO[e.stock]?INFO[e.stock].name:''),g={mops:'mops',news:'stock',intl:'intl',inst:'inst',rev:'rev'}[e.kind]||'stock',quiet=e.kind==='inst'||e.kind==='rev';
+  const srcs=quiet?[]:(e.sources||[]).filter(s=>safeUrl(s.link)).map(s=>({name:s.name,link:s.link}));if(e.kind==='mops')srcs.push({name:'公開資訊觀測站',link:MOPS_URL});
+  const pubs=quiet?[KLB[e.kind]]:[...new Set((e.sources||[]).map(s=>s.name))],lead=e.stock&&e.kind!=='intl'?(nm?nm+'（'+e.stock+'）':e.stock):'',hk=e.date+'|'+e.time+'|'+e.stock+'|'+(e.title||'').slice(0,24);
+  out.push({title:(e.kind==='mops'?'【重訊】':'')+(lead?lead+' ':'')+(e.zh||e.title),link:(srcs[0]||{}).link||'',srcs,ts,dateOnly:!e.time,pub:pubs.slice(0,3).join('、')||KLB[e.kind],pubs:pubs.length?pubs:[KLB[e.kind]],g,
+    key:e.kind==='mops'?'mops|'+hk:'ev|'+[e.kind,e.stock,e.date,(e.title||'').slice(0,40)].join('|'),official:e.kind==='mops',imp:e.imp,dir:e.dir,rumor:!!e.rumor,ev:e,n:e.n||Math.max(1,pubs.length),hk,dom:e.kind==='mops'?'mops.twse.com.tw':hostOf((srcs[0]||{}).link),stock:e.stock,
+    summary:(e.summary||e.body||'').trim().slice(0,200),aiSum:!!e.summary,quiet})}return out}
+function snapMops(rows){const out=[];for(const r of rows||[]){const ts=Date.parse(r.date+'T'+(r.time||'00:00:00')+'+08:00');if(!(ts>0)||!r.subject)continue;const t=window.__intel.tag(r.subject,r.body||''),hk=r.date+'|'+r.time+'|'+r.id+'|'+r.subject.slice(0,24);
+  out.push({title:'【重訊】'+(r.name?r.name+'（'+r.id+'）':r.id)+' '+r.subject,link:MOPS_URL,srcs:[{name:'公開資訊觀測站',link:MOPS_URL}],ts,pub:'公開資訊觀測站',pubs:['公開資訊觀測站'],g:'mops',key:'mops|'+hk,official:true,imp:t.imp,dir:t.dir,rumor:false,n:1,hk,dom:'mops.twse.com.tw',stock:r.id,summary:(r.body||'').trim().slice(0,200)})}return out}
 function rebuild(){const m=new Map();for(const a of GEN.concat(EVI)){const o=m.get(a.key);if(!o||a.ts>o.ts)m.set(a.key,a)}ITEMS=[...m.values()].sort((a,b)=>b.ts-a.ts)}
-async function load(manual){if(busy)return;const ids=selected(),kw=$('nwKw').value.trim();LS.s('nw_kw',kw);
+async function load(manual){if(busy)return;const ids=selected(),kw=$('nwKw').value.trim();LS.s('nw_kw',kw);LS.s('nw_worker',$('nwWorker').value.trim());LS.s('nw_snap',$('nwSnap').checked?'1':'0');
   const list=SRC.filter(s=>ids.includes(s.id)).map(s=>({...s}));if(kw)list.push({id:'kw',n:'關鍵字：'+kw.slice(0,12),g:'kw',q:kw.slice(0,80),l:/[\u4e00-\u9fff]/.test(kw)?'zh':'en'});
-  busy=true;$('nwGo').disabled=true;$('nwStatus').textContent='更新中…';relayErr=null;const days=+$('nwRange').value>24?3:1;let all=[],done=0,fail=0;STAT={};
+  busy=true;$('nwGo').disabled=true;$('nwStatus').textContent='更新中…';const days=+$('nwRange').value>24?3:1;let all=[],done=0,fail=0,snapNote='',snapMo=[];STAT={};
   try{if(!INFO&&window.__pick&&window.__pick.info)INFO=await window.__pick.info().catch(()=>null)}catch(e){}
+  window.__rtOverride='';PATH='';
+  if(await probe(rtBase()))PATH='relay';else{const a=altBase();if(a&&await probe(a)){window.__rtOverride=a;PATH='worker'}}
   const pI=window.__intel.load(true).catch(()=>{});
-  const q=list.slice();const worker=async()=>{while(q.length){const s=q.shift();try{const m=(await pull(s,days)).map(x=>mk(s,x)).filter(Boolean);all=all.concat(m);STAT[s.id]=m.length}catch(e){fail++;STAT[s.id]=-1;if(/Failed to fetch|NetworkError|abort/i.test(e.message))relayErr='中繼連不上'}
-    done++;$('nwStatus').textContent='更新中 '+done+' / '+list.length+'…'}};
-  await Promise.all([worker(),worker(),worker(),worker(),pI]);
+  if(PATH){const q=list.slice();const worker=async()=>{while(q.length){const s=q.shift();try{const m=(await pull(s,days)).map(x=>mk(s,x)).filter(Boolean);all=all.concat(m);STAT[s.id]=m.length}catch(e){fail++;STAT[s.id]=-1}
+      done++;$('nwStatus').textContent='更新中 '+done+' / '+list.length+'…'}};await Promise.all([worker(),worker(),worker(),worker(),pI])}
+  else{await pI;if($('nwSnap').checked){try{const j=await pullSnap();SNAPAT=j.generated||'';PATH='snap';for(const s of list){if(s.id==='kw'){STAT[s.id]=-1;fail++;continue}const rows=j.items.filter(x=>x.sid===s.id),m=rows.map(x=>mk(s,x)).filter(Boolean);all=all.concat(m);const st=j.sources&&j.sources[s.id];STAT[s.id]=st&&!st.ok?-1:m.length;if(STAT[s.id]<0)fail++}snapMo=snapMops(j.mops)}catch(e){PATH='none';snapNote='（備援快照讀取失敗：'+e.message+'）'}}else PATH='none'}
+  if(PATH==='none')fail=list.length;
   list.forEach(s=>{const e=$('nws_'+s.id);if(e){const v=STAT[s.id];e.textContent=v==null?'':v<0?' ✗':' '+v}});
-  GEN=all;EVI=evItems(window.__intel.events);rebuild();busy=false;$('nwGo').disabled=false;lastAt=Date.now();
-  if(!ITEMS.length){$('nwStatus').textContent=(relayErr?'中繼未連線：請執行 run_realtime.bat，並按「來源與設定」裡的「測試中繼連線」。':'沒有取得任何新聞。')+'（失敗 '+fail+' 個來源）';render();return}
+  GEN=all.concat(snapMo);EVI=evItems(window.__intel.events);rebuild();busy=false;$('nwGo').disabled=false;lastAt=Date.now();updPath();
+  const pn=PATHN[PATH||'none'];
+  if(!ITEMS.length){$('nwStatus').textContent='目前沒有任何新聞。資料路徑：'+pn+(PATH==='none'||!PATH?'。本機中繼沒開（請雙擊 run_realtime.bat）、也沒有設定 Worker 或可用的備援快照；按「來源與設定」裡的「測試中繼連線」可看原因。':'')+snapNote;render();return}
   freshen();render();
-  $('nwStatus').textContent=ITEMS.length+' 則｜'+(list.length-fail)+' / '+list.length+' 個新聞來源成功'+(relayErr?'（中繼未連線：目前只有 FinMind 的個股新聞／法人／營收；請啟動 run_realtime.bat）':fail?'（失敗的來源在設定裡標 ✗）':'')+'｜'+new Date().toLocaleTimeString('zh-TW',{hour12:false})}
-async function refreshMops(){if(busy||mbusy||!lastAt)return;mbusy=true;try{const r=await window.__intel.mops();if(!r.note.ok&&!r.events.length)return;EVI=EVI.filter(i=>i.g!=='mops').concat(evItems(r.events.filter(e=>e.kind==='mops')));rebuild();freshen();render()}catch(e){}finally{mbusy=false}}
+  const hint=PATH==='snap'?'｜備援快照（資料時間 '+SNAPAT.slice(5,16)+'，比中繼慢約 10 分鐘；啟動 run_realtime.bat 可即時）':PATH==='none'||!PATH?'｜本機中繼未連線，目前只有 FinMind 的個股新聞／法人／營收（請啟動 run_realtime.bat）':'';
+  $('nwStatus').textContent=ITEMS.length+' 則｜路徑：'+pn+'｜'+(list.length-fail)+' / '+list.length+' 個來源成功'+(PATH&&PATH!=='snap'&&fail?'（失敗的在設定裡標 ✗）':'')+hint+snapNote+'｜'+new Date().toLocaleTimeString('zh-TW',{hour12:false})}
+function updPath(){const e=$('nwPath');if(e)e.textContent='目前資料路徑：'+PATHN[PATH||'none']+(PATH==='snap'&&SNAPAT?'（快照時間 '+SNAPAT+'）':'');const n=$('navNewsNote');if(n)n.textContent=lastAt?('上次更新 '+new Date(lastAt).toLocaleTimeString('zh-TW',{hour12:false,hour:'2-digit',minute:'2-digit'})+'｜'+PATHN[PATH||'none']):'尚未載入'}
+async function refreshMops(){if(busy||mbusy||!lastAt||PATH==='snap'||PATH==='none'||!PATH)return;mbusy=true;try{const r=await window.__intel.mops();if(!r.note.ok&&!r.events.length)return;EVI=EVI.filter(i=>i.g!=='mops').concat(evItems(r.events.filter(e=>e.kind==='mops')));rebuild();freshen();render()}catch(e){}finally{mbusy=false}}
 window.__nwRefresh=()=>{if(!lastAt)return;EVI=evItems(window.__intel.events);rebuild();render()};
 function loadSeen(){try{const a=JSON.parse(LS.g('nw_seen','null'));if(Array.isArray(a)){SEEN=new Set(a);seeded=true}}catch(e){}}
 function watch(){const ids=new Set();try{(JSON.parse(LS.g('intel_watch','""'))||'').split(/[,\s，、]+/).forEach(x=>/^\d{4,6}[A-Z]?$/i.test(x)&&ids.add(x.toUpperCase()))}catch(e){}try{const j=JSON.parse(LS.g('pf_v1','null'));(j&&j.holdings||[]).forEach(h=>h.id&&ids.add(String(h.id).toUpperCase()))}catch(e){}
   const out=[];ids.forEach(id=>{out.push({id,name:INFO&&INFO[id]?INFO[id].name:''})});return out}
 function related(it,W){const t=it.title;return W.filter(w=>(it.stock&&it.stock===w.id)||t.includes(w.id)||(w.name&&w.name.length>=2&&t.includes(w.name)))}
+function idx(){if(IDX||!INFO)return IDX||[];IDX=Object.entries(INFO).map(([id,v])=>({id,name:(v&&v.name)||''})).filter(x=>x.name.length>=3);return IDX}
+function stocksOf(it,W){if(it._stk&&it._stkW===W.length)return it._stk;const t=it.title,out=new Map(),add=(id,name)=>{if(!out.has(id))out.set(id,{id,name:name||(INFO&&INFO[id]?INFO[id].name:''),tr:W.some(w=>w.id===id)})};
+  if(it.stock&&it.g!=='intl')add(it.stock);
+  if(INFO)for(const m of t.matchAll(/(?<![\d.$,])(\d{4,5}[A-Z]?)(?![\d年月日元點張股億萬%％])/g))if(INFO[m[1]])add(m[1]);
+  for(const x of idx())if(t.includes(x.name))add(x.id,x.name);
+  for(const w of W)if(w.name&&w.name.length>=2&&t.includes(w.name))add(w.id,w.name);
+  it._stk=[...out.values()].sort((a,b)=>b.tr-a.tr).slice(0,6);it._stkW=W.length;return it._stk}
 function samePubs(it){const b=bi(norm(it.title)),P=new Set(it.pubs);for(const o of ITEMS){if(o===it||o.official||Math.abs(o.ts-it.ts)>2*864e5)continue;if(jac(b,bi(norm(o.title)))>=.45)o.pubs.forEach(p=>P.add(p))}return P.size}
 function freshen(){const first=!seeded;const W=watch(),alerts=[];
   let hs;try{hs=new Set(JSON.parse(localStorage.getItem('intel_hi_seen')||'[]'))}catch(e){hs=new Set()}let hsDirty=false;
@@ -1062,36 +1093,48 @@ function freshen(){const first=!seeded;const W=watch(),alerts=[];
   seeded=true;LS.s('nw_seen',JSON.stringify([...SEEN].slice(-2000)));
   if($('nwAlert').checked&&window.__alarm&&alerts.length){for(const a of alerts.slice(0,3)){const t=a.it;window.__alarm.fire({title:(a.rel.length?'追蹤個股 '+a.rel.map(r=>r.id+(r.name?' '+r.name:'')).join('、'):t.official?'重大訊息':t.imp>=2?'重大新聞':'多家報導')+(t.dir==='bull'?'（利多）':t.dir==='bear'?'（利空）':''),body:t.title.replace('【重訊】','')+'（'+t.pub+(a.n>1&&!t.official?'等 '+a.n+' 家':'')+'）',url:safeUrl(t.link),tag:'nw_'+t.key.slice(0,20),level:t.dir==='bear'?'bad':t.dir==='bull'?'good':'warn',speak:(a.rel.length?a.rel[0].name||a.rel[0].id:t.official?'重大訊息':'重大新聞')+'，'+t.title.replace('【重訊】','').slice(0,40)})}}}
 function view(){const q=$('nwQ').value.trim().toLowerCase(),rg=+$('nwRange').value*3600e3,dir=$('nwDir').value,only=$('nwOnly').checked,mm=$('nwMops').value,now=Date.now(),W=watch();
-  let rows=ITEMS.filter(it=>(!CAT||it.g===CAT)&&(CAT==='rev'||(it.dateOnly?now-it.ts<=rg+12*3600e3:now-it.ts<=rg))&&!(it.official&&mm==='off')&&(!dir||it.dir===dir)&&(!q||it.title.toLowerCase().includes(q)||it.pub.toLowerCase().includes(q))).map(it=>({it,rel:related(it,W)}));
+  let rows=ITEMS.filter(it=>(!CAT||it.g===CAT)&&(CAT==='rev'||(it.dateOnly?now-it.ts<=rg+12*3600e3:now-it.ts<=rg))&&!(it.official&&mm==='off')&&(!dir||(dir==='neu'?it.dir!=='bull'&&it.dir!=='bear':it.dir===dir))&&(!q||it.title.toLowerCase().includes(q)||it.pub.toLowerCase().includes(q))).map(it=>({it,rel:related(it,W)}));
   rows=rows.filter(r=>!(r.it.official&&mm==='key')||r.it.imp>=1||r.rel.length);if(only)rows=rows.filter(r=>r.rel.length);return rows}
 function cluster(rows,merge){const cs=[];for(const r of rows){const noM=!merge||r.it.official||r.it.g==='inst'||r.it.g==='rev';const b=noM?null:bi(norm(r.it.title));let hit=null;
   if(!noM)for(const c of cs){if(!c.bs||Math.abs(c.lead.it.ts-r.it.ts)>2*864e5)continue;if(jac(c.bs,b)>=.45){hit=c;break}}
   if(hit)hit.subs.push(r);else cs.push({lead:r,subs:[r],bs:b})}return cs}
 function badge(it,big){const h=hue(it.pub),p=(it.pub||'?').trim()[0]||'?',dom=$('nwIcons').checked&&it.dom?it.dom:'';
   return `<span class="nwi" style="--h:${h}${big?';width:28px;height:28px':''}">${E(p)}${dom?`<img class="nwf" loading="lazy" referrerpolicy="no-referrer" alt="" onerror="this.remove()" src="https://www.google.com/s2/favicons?domain=${E(dom)}&sz=64">`:''}</span>`}
-function tagsOf(c){const r=c.lead,it=r.it,pubs=[...new Set(c.subs.flatMap(s=>s.it.pubs))],n=it.official||it.ev?it.n:pubs.length,tg=[];
+function info(c){const it=c.lead.it,pubs=[...new Set(c.subs.flatMap(s=>s.it.pubs))],n=it.official||it.ev?it.n:pubs.length,W=watch();
+  const links=[],seen=new Set();for(const s of c.subs)for(const x of s.it.srcs||[])if(safeUrl(x.link)&&!seen.has(x.link)){seen.add(x.link);links.push(x)}
+  const stk=new Map();for(const s of c.subs)for(const x of stocksOf(s.it,W))if(!stk.has(x.id))stk.set(x.id,x);const stocks=[...stk.values()].sort((a,b)=>b.tr-a.tr).slice(0,6);
+  let sum='',sumAI=false;for(const s of c.subs){if(s.it.summary&&s.it.summary.length>=15){sum=s.it.summary;sumAI=!!s.it.aiSum;break}}
+  return{it,pubs,n,links,stocks,sum,sumAI}}
+function tagsOf(c,f){const it=f.it,tg=[];
   if(c.subs.some(s=>FRESH.has(s.it.key)))tg.push('<span class="nwnew">新</span>');
-  if(it.imp>=2)tg.push('<span class="tg hi">重要度 高</span>');else if(it.imp===1)tg.push('<span class="tg">重要度 中</span>');
-  if(it.dir==='bull')tg.push('<span class="tg bull">▲ 利多</span>');else if(it.dir==='bear')tg.push('<span class="tg bear">▼ 利空</span>');
-  const ver=it.ev?it.ev.verify:(it.official?'官方':n>=2?'多方報導':'未證實');tg.push('<span class="tg '+(ver==='官方'?'off':ver==='未證實'?'warn':'')+'">'+E(ver)+'</span>');
+  tg.push(it.dir==='bull'?'<span class="tg bull">▲ 利多</span>':it.dir==='bear'?'<span class="tg bear">▼ 利空</span>':'<span class="tg">● 中性</span>');
+  tg.push(it.imp>=2?'<span class="tg hi">重要度 高</span>':it.imp===1?'<span class="tg hi" style="opacity:.8">重要度 中</span>':'<span class="tg">重要度 低</span>');
+  const ver=it.ev?it.ev.verify:(it.official?'官方':f.n>=2?'多方報導':'未證實');tg.push('<span class="tg '+(ver==='官方'?'off':ver==='未證實'?'warn':'')+'">'+E(ver)+'</span>');
   if(it.rumor)tg.push('<span class="tg warn">傳聞用語</span>');
-  const rl=[...new Map(c.subs.flatMap(s=>s.rel).map(x=>[x.id,x])).values()];if(rl.length)tg.push('<span class="tg off">追蹤：'+E(rl.map(x=>x.id+(x.name?' '+x.name:'')).join('、'))+'</span>');
-  if(it.g!=='tw'||true)tg.push('<span class="tg rule">'+E(it.g==='kw'?'關鍵字':GL[it.g]||'')+'</span>');
-  tg.push('<span class="tg '+(it.ev&&it.ev.ai?'off':'rule')+'">'+(it.ev&&it.ev.ai?'AI':'規則')+'</span>');return{tg,pubs,n}}
-function extra(c){const it=c.lead.it,e=it.ev,o=[];if(e){if(e.zh)o.push('<div class="nwx">原文：'+E(e.title)+'</div>');if(e.chain)o.push('<div class="nwx" style="color:var(--gold)">可能影響的台灣供應鏈：'+E(e.chain)+'</div>');if(e.summary)o.push('<div class="nwx"><b>AI 重點：</b>'+E(e.summary)+'</div>');if(e.body)o.push('<details><summary>展開內文</summary><div>'+E(e.body)+'</div></details>')}
-  if(c.subs.length>1)o.push('<details><summary>同一事件 '+c.subs.length+' 則</summary>'+c.subs.map(s=>'<div>・'+(safeUrl(s.it.link)?'<a href="'+E(safeUrl(s.it.link))+'" target="_blank" rel="noopener noreferrer">'+E(s.it.title)+'</a>':E(s.it.title))+'（'+E(s.it.pub)+' '+rel(s.it)+'）</div>').join('')+'</details>');return o.join('')}
-function titleHtml(it){const u=safeUrl(it.link);return u?`<a class="nwt" href="${E(u)}" target="_blank" rel="noopener noreferrer">${E(it.title)}</a>`:`<span class="nwt">${E(it.title)}</span>`}
-function row(c){const it=c.lead.it,t=tagsOf(c);return `<article class="nwc"><div class="nws">${badge(it)}<span>${E(t.pubs.slice(0,2).join('、'))}${t.pubs.length>2?' 等':''}</span></div>${titleHtml(it)}<div class="nwm"><span>${rel(it)}</span>${t.tg.join('')}</div>${extra(c)}</article>`}
-function leadCard(c){const it=c.lead.it,t=tagsOf(c);return `<article class="nwc nwlead" style="--h:${hue(it.pub)}"><div class="nwcover"><span class="big">${E((it.pub||'?')[0])}</span>${badge(it,true)}<span>${E(t.pubs.slice(0,3).join('、'))}${t.n>1&&!it.official?'｜'+t.n+' 家報導':''}</span></div>${titleHtml(it)}<div class="nwm"><span>${rel(it)}</span>${t.tg.join('')}</div>${extra(c)}</article>`}
+  tg.push('<span class="tg rule">'+E(GL[it.g]||'')+'</span>');tg.push('<span class="tg '+(it.ev&&it.ev.ai?'off':'rule')+'">'+(it.ev&&it.ev.ai?'AI 判斷':'規則判斷')+'</span>');return tg.join('')}
+function linksHtml(c,f){const it=f.it;if(it.quiet)return'<div class="nwlinks"><span class="muted">統計資料，沒有單篇原文。</span></div>';
+  if(!f.links.length)return'<div class="nwlinks"><span class="muted">此項目沒有可用的原文網址。</span></div>';
+  if(it.official)return'<div class="nwlinks"><a class="nwread" href="'+E(MOPS_URL)+'" target="_blank" rel="noopener noreferrer">公開資訊觀測站重訊清單 ↗</a><span class="muted">官方重訊沒有單篇網址，請在清單中以公司代號查詢。</span></div>';
+  const lead='<a class="nwread" href="'+E(f.links[0].link)+'" target="_blank" rel="noopener noreferrer">閱讀原文 ↗</a>';
+  if(f.links.length<2)return'<div class="nwlinks">'+lead+'</div>';
+  return'<div class="nwlinks">'+lead+'<span class="muted">各家報導：</span>'+f.links.map(x=>'<a class="nwsrc" href="'+E(x.link)+'" target="_blank" rel="noopener noreferrer">'+E(x.name||hostOf(x.link)||'原文')+' ↗</a>').join('')+'</div>'}
+function extra(c){const it=c.lead.it,e=it.ev,o=[];if(e){if(e.zh)o.push('<div class="nwx">原文標題：'+E(e.title)+'</div>');if(e.chain)o.push('<div class="nwx" style="color:var(--gold)">可能影響的台灣供應鏈：'+E(e.chain)+'</div>');if(e.body&&e.body!==it.summary)o.push('<details><summary>展開內文</summary><div>'+E(e.body)+'</div></details>')}
+  if(c.subs.length>1)o.push('<details><summary>同一事件 '+c.subs.length+' 則標題</summary>'+c.subs.map(s=>'<div>・'+(safeUrl(s.it.link)?'<a href="'+E(safeUrl(s.it.link))+'" target="_blank" rel="noopener noreferrer">'+E(s.it.title)+'</a>':E(s.it.title))+'（'+E(s.it.pub)+' '+absT(s.it)+'）</div>').join('')+'</details>');return o.join('')}
+function titleHtml(it,f){const u=safeUrl((f.links[0]||{}).link||it.link);return u?`<a class="nwt" href="${E(u)}" target="_blank" rel="noopener noreferrer">${E(it.title)}</a>`:`<span class="nwt">${E(it.title)}</span>`}
+function body(c,lead){const f=info(c),it=f.it,r=rel(it),sum=f.sum?`<div class="nwsum"><b>摘要</b>${E(f.sum)}<span class="tg rule">${f.sumAI?'AI 整理':'來源提供'}</span></div>`:(it.quiet?'':`<div class="nwsum muted">此來源沒有提供摘要，請點「閱讀原文」。</div>`);
+  const stk=f.stocks.length?`<div class="nwstk"><span class="muted">相關股票</span>${f.stocks.map(x=>`<span class="tg ${x.tr?'hi':'off'}" title="${x.tr?'追蹤／持股':''}">${E((x.name?x.name+' ':'')+x.id)}</span>`).join('')}</div>`:'';
+  const names=f.pubs.slice(0,3).join('、')+(f.pubs.length>3?' 等':''),time=`<span class="nwtime">${absT(it)}${r?'（'+r+'）':''}</span>`;
+  const head=lead?`<div class="nwcover"><span class="big">${E((it.pub||'?')[0])}</span>${badge(it,true)}<span>${E(names)}${f.n>1&&!it.official?'｜'+f.n+' 家報導':''}</span></div>`:`<div class="nws">${badge(it)}<span>${E(names)}${f.n>1&&!it.official?'｜'+f.n+' 家':''}</span>${time}</div>`;
+  return `<article class="nwc${lead?' nwlead':''}" style="--h:${hue(it.pub)}">${head}${titleHtml(it,f)}${lead?'<div class="nws">'+time+'</div>':''}${sum}<div class="nwm">${tagsOf(c,f)}</div>${stk}${linksHtml(c,f)}${extra(c)}</article>`}
 function render(){const rows=view();CL=cluster(rows,$('nwMerge').checked);const F=$('nwFocus'),L=$('nwList');
+  const nb=$('navNewsBadge');if(nb){nb.textContent=FRESH.size?String(FRESH.size):'';nb.style.display=FRESH.size?'inline-block':'none'}
   if(!ITEMS.length){F.innerHTML='';L.innerHTML='';return}
   if(!CL.length){F.innerHTML='';L.innerHTML='<div class="xnote">目前條件下沒有項目，可放寬時間範圍、類別或重訊顯示範圍。</div>';return}
   const now=Date.now(),cand=CL.filter(c=>now-c.lead.it.ts<6*3600e3&&!c.lead.it.dateOnly&&c.lead.it.g!=='inst'&&c.lead.it.g!=='rev'),pool=cand.length?cand:CL;
-  const sc=c=>c.lead.it.imp*1000+(new Set(c.subs.flatMap(s=>s.it.pubs)).size)*100+(c.lead.it.official?50:0)+(c.lead.rel.length?200:0)-(now-c.lead.it.ts)/3.6e6;
+  const sc=c=>c.lead.it.imp*1000+(new Set(c.subs.flatMap(s=>s.it.pubs))).size*100+(c.lead.it.official?50:0)+(c.lead.rel.length?200:0)-(now-c.lead.it.ts)/3.6e6;
   const lead=pool.slice().sort((a,b)=>sc(b)-sc(a))[0],rest=CL.filter(c=>c!==lead),side=rest.slice(0,3),more=rest.slice(3,123);
-  F.innerHTML='<div class="nwfocus"><div>'+leadCard(lead)+'</div><div class="nwside">'+side.map(row).join('')+'</div></div>';
-  L.innerHTML=(more.length?'<div class="nwsec">最新消息 <span>›</span></div><div class="nwgrid">'+more.map(row).join('')+'</div>':'')+(rest.length>123?'<div class="xnote">只顯示最新 123 則，請用搜尋、類別或時間範圍縮小。</div>':'');
-}
+  F.innerHTML='<div class="nwfocus"><div>'+body(lead,true)+'</div><div class="nwside">'+side.map(c=>body(c,false)).join('')+'</div></div>';
+  L.innerHTML=(more.length?'<div class="nwsec">最新消息 <span>›</span></div><div class="nwgrid">'+more.map(c=>body(c,false)).join('')+'</div>':'')+(rest.length>123?'<div class="xnote">只顯示最新 123 則，請用搜尋、類別或時間範圍縮小。</div>':'')}
 async function ai(){const note=$('nwAINote'),key=(LS.g('intel_ai_key','')||'').trim(),model=LS.g('intel_ai_model','claude-haiku-5-5');if(!key){note.textContent='請先填入上方 Anthropic API 金鑰並按一次「AI 逐則分析」，或在這裡的金鑰欄輸入。';return}
   const rows=CL.slice(0,40);if(!rows.length){note.textContent='目前沒有新聞可整理。';return}$('nwAI').disabled=true;note.textContent='AI 整理中…';
   try{const data=rows.map(c=>({標題:c.lead.it.title,類別:GL[c.lead.it.g],來源:[...new Set(c.subs.flatMap(s=>s.it.pubs))].slice(0,4),時間:c.lead.it.dateOnly?dmd(c.lead.it.ts):dmd(c.lead.it.ts)+' '+hhmm(c.lead.it.ts),報導家數:new Set(c.subs.flatMap(s=>s.it.pubs)).size}));
@@ -1100,9 +1143,19 @@ async function ai(){const note=$('nwAINote'),key=(LS.g('intel_ai_key','')||'').t
     const text=(d.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('').trim();if(!text)throw Error('AI 沒有回傳文字');const u=d.usage||{};
     $('nwAIOut').innerHTML='<div class="ev" style="border-left-color:#8abfff"><div class="eh"><span class="tg off">AI</span><span class="tg warn">只依標題整理，需自行查證</span></div><div class="eb" style="max-height:none;margin-top:8px;color:var(--text);font-size:14px;white-space:pre-wrap">'+E(text)+'</div></div>';note.textContent='完成。用量 輸入 '+(u.input_tokens||'?')+'／輸出 '+(u.output_tokens||'?')+' tokens。'}
   catch(e){note.textContent='失敗：'+e.message}finally{$('nwAI').disabled=false}}
-function init(){buildChips();loadSeen();$('nwKw').value=LS.g('nw_kw','');
+async function diag(){const st=$('nwStatus'),base=(function(){try{return(localStorage.getItem('rt_base')||'http://127.0.0.1:8765').replace(/\/+$/,'')}catch(e){return'http://127.0.0.1:8765'}})(),out=[];st.textContent='檢查中…';
+  const hit=async(b,p)=>{try{const r=await fetch(b+p,{cache:'no-store',signal:AbortSignal.timeout(6000)});return r.status}catch(e){return 0}};
+  const chk=async(name,b)=>{const h=await hit(b,'/health');if(!h){out.push('✗ '+name+'（'+b+'）連不上');return false}
+    const r=await hit(b,'/rss'),n=await hit(b,'/news'),m=await hit(b,'/mops'),old=[r===404&&'/rss',n===404&&'/news',m===404&&'/mops'].filter(Boolean);
+    out.push(old.length?'△ '+name+' 有連上但是舊版（缺 '+old.join('、')+'）→ 請關掉 run_realtime.bat 視窗再重新開啟':'✓ '+name+' 正常（/health /mops /news /rss 都有回應）');return true};
+  const okL=await chk('本機中繼',base);if(!okL)out.push('　→ 請在電腦上雙擊 D:\\抓資料程式\\run_realtime.bat，視窗要保持開著；若剛開啟過仍不通，Chrome 可能擋住「連到本機」的權限，請按網址列左邊的鎖頭／設定圖示，允許「本機網路存取」後重新整理。');
+  const a=altBase();if(a)await chk('Cloudflare Worker',a);else out.push('－ 未設定 Cloudflare Worker 網址（選填，見「來源與設定」）');
+  try{const j=await pullSnap();const okc=Object.values(j.sources||{}).filter(x=>x.ok).length;out.push('✓ GitHub 備援快照可讀：'+j.generated+'（'+okc+' 個來源成功，'+j.items.length+' 則）')}catch(e){out.push('✗ GitHub 備援快照讀不到（'+e.message+'）。快照由倉庫的 GitHub Actions「news-snapshot」每 10 分鐘產生；若剛設定，請到倉庫 Actions 手動執行一次。')}
+  st.textContent=out.join('\n');st.style.whiteSpace='pre-line'}
+function init(){buildChips();loadSeen();$('nwKw').value=LS.g('nw_kw','');$('nwWorker').value=LS.g('nw_worker','');$('nwSnap').checked=LS.g('nw_snap','1')==='1';
   try{if($('inAuto').checked){$('inAuto').checked=false;$('inAuto').dispatchEvent(new Event('change'))}}catch(e){}
   $('nwGo').addEventListener('click',()=>load(true));$('nwRead').addEventListener('click',()=>{FRESH.clear();render()});$('nwAI').addEventListener('click',ai);
+  $('nwWorker').addEventListener('change',()=>LS.s('nw_worker',$('nwWorker').value.trim()));$('nwSnap').addEventListener('change',()=>LS.s('nw_snap',$('nwSnap').checked?'1':'0'));
   $('nwPills').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(!b)return;CAT=b.dataset.c;document.querySelectorAll('#nwPills button').forEach(x=>x.classList.toggle('on',x===b));render()});
   $('nwMops').value=LS.g('nw_mops','key');$('nwMops').addEventListener('change',()=>{LS.s('nw_mops',$('nwMops').value);render()});
   $('nwIcons').checked=LS.g('nw_icons','1')==='1';$('nwIcons').addEventListener('change',()=>{LS.s('nw_icons',$('nwIcons').checked?'1':'0');render()});
@@ -1112,19 +1165,16 @@ function init(){buildChips();loadSeen();$('nwKw').value=LS.g('nw_kw','');
   $('nwSys').addEventListener('change',async()=>{const on=$('nwSys').checked;if(on){if(typeof Notification==='undefined'){$('nwStatus').textContent='這個瀏覽器不支援系統通知。';$('nwSys').checked=false;return}
       if(Notification.permission==='default'){try{await Notification.requestPermission()}catch(e){}}if(Notification.permission!=='granted'){$('nwStatus').textContent='瀏覽器沒有允許通知（請在網址列左邊的鎖頭圖示開啟通知權限）。';$('nwSys').checked=false;return}}
     try{const c=JSON.parse(LS.g('alarm_cfg','{}'));c.notify=on;LS.s('alarm_cfg',JSON.stringify(c));const j=JSON.parse(LS.g('pf_v1','null'));if(j&&j.set){j.set.notify=on;LS.s('pf_v1',JSON.stringify(j))}if(window.__pf&&window.__pf.db)window.__pf.db.set.notify=on;const e=$('alNotify');if(e)e.checked=on}catch(e){}});
-  $('nwDiag').addEventListener('click',async()=>{const st=$('nwStatus'),base=rtBase();st.textContent='測試中繼（'+base+'）…';
-    const hit=async p=>{try{const r=await fetch(base+p,{cache:'no-store',signal:AbortSignal.timeout(6000)});return r.status}catch(e){return 0}};
-    const h=await hit('/health');if(!h){st.textContent='連不上中繼（'+base+'）。請在電腦上雙擊 D:\\抓資料程式\\run_realtime.bat，出現「Starting realtime quote service」後視窗保持開著，再按「立即更新」。若你用 Cloudflare Worker，請在網址後加 ?rt=Worker網址。';return}
-    const r=await hit('/rss'),n=await hit('/news'),m=await hit('/mops');
-    st.textContent=(r===404||n===404||m===404)?'中繼有連上，但是舊版（缺少 '+[r===404&&'/rss',n===404&&'/news',m===404&&'/mops'].filter(Boolean).join('、')+'）。請關掉 run_realtime.bat 視窗後重新雙擊開啟，讓它載入新版 realtime_proxy.py。':'中繼正常（/health、/mops、/news、/rss 都有回應）。若個別來源仍是 ✗，是那個網站暫時沒回應。'});
+  $('nwDiag').addEventListener('click',diag);
   $('nwTest').addEventListener('click',()=>{if(!window.__alarm)return;window.__alarm.fire({title:'重大新聞（測試）',body:'這是測試通知：重大新聞出現時會像這樣提醒你。',url:location.href,level:'warn',speak:'這是新聞提醒測試'});$('nwStatus').textContent='已送出測試。'+(window.__alarm.cfg().notify?'':'（尚未開啟系統通知，只有鈴聲／語音）')});
-  document.querySelector('.tab[data-tab="news"]').addEventListener('click',()=>{if(window.__intel.init)window.__intel.init();if(!lastAt&&!busy)load(false);else render()});
+  document.querySelector('.tab[data-tab="news"]').addEventListener('click',()=>{if(!lastAt&&!busy)load(false);else render()});
+  $('nwBack').addEventListener('click',()=>tab('analysis'));document.querySelectorAll('#view-news [data-go]').forEach(b=>b.addEventListener('click',()=>tab(b.dataset.go)));
   setInterval(()=>{if(lastAt&&(($('nwAlert').checked)||(document.getElementById('view-news').classList.contains('active')&&!document.hidden&&$('nwAuto').checked)))refreshMops()},60000);
   setInterval(()=>{if(busy||Date.now()-lastAt<180e3)return;const act=document.getElementById('view-news').classList.contains('active')&&!document.hidden;if(($('nwAuto').checked&&act)||($('nwAlert').checked&&ITEMS.length>0)||($('nwAlert').checked&&lastAt>0&&Date.now()-lastAt>=600e3))load(false)},20000);
   setInterval(()=>{if(document.getElementById('view-news').classList.contains('active')&&CL.length)render()},60000);
-  if(LS.g('nw_alert','1')==='1')setTimeout(()=>{if(!lastAt&&!busy){if(window.__intel.init)window.__intel.init();load(false)}},4000)}
+  if(LS.g('nw_alert','1')==='1')setTimeout(()=>{if(!lastAt&&!busy)load(false)},4000)}
 init();
-window.__news={load,get items(){return ITEMS},get clusters(){return CL}};
+window.__news={load,get items(){return ITEMS},get clusters(){return CL},get path(){return PATH}};
 })();
 </script>
 

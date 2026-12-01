@@ -224,6 +224,20 @@ GNEWS_BASE = os.environ.get("RT_GNEWS_BASE", "https://news.google.com")
 _GN_LANG = {"zh": "hl=zh-TW&gl=TW&ceid=TW:zh-Hant", "en": "hl=en-US&gl=US&ceid=US:en"}
 
 
+def _summary(it, title):
+    """從 RSS 的 description／content:encoded 取摘要：去 HTML、去與標題相同的部分；沒有就回傳空字串（不編造）。"""
+    import html
+    raw = it.findtext("description") or it.findtext("{http://purl.org/rss/1.0/modules/content/}encoded") or ""
+    txt = html.unescape(re.sub(r"<[^>]+>", " ", html.unescape(raw)))
+    txt = re.sub(r"\s+", " ", txt.replace("\xa0", " ")).strip()
+    if not txt or len(txt) < 25:
+        return ""
+    t = re.sub(r"\s+", "", title)
+    if t and (re.sub(r"\s+", "", txt).startswith(t) and len(re.sub(r"\s+", "", txt)) < len(t) + 40):
+        return ""  # Google 新聞的 description 只是標題＋媒體名
+    return txt[:220]
+
+
 def get_news(q, lang, days):
     import email.utils
     import datetime
@@ -250,7 +264,7 @@ def get_news(q, lang, days):
         except Exception:
             date, tm = "", ""
         if title and date:
-            out.append({"title": title, "source": src, "sourceUrl": src_url, "link": (it.findtext("link") or "").strip(), "date": date, "time": tm})
+            out.append({"title": title, "source": src, "sourceUrl": src_url, "link": (it.findtext("link") or "").strip(), "date": date, "time": tm, "summary": _summary(it, title)})
         if len(out) >= 40:
             break
     return {"ok": True, "source": "Google News RSS", "q": q, "lang": lang, "count": len(out), "data": out}
@@ -290,7 +304,7 @@ def get_rss(feed):
         except Exception:
             date, tm = "", ""
         if title and date:
-            out.append({"title": title, "source": "", "sourceUrl": "", "link": (it.findtext("link") or "").strip(), "date": date, "time": tm})
+            out.append({"title": title, "source": "", "sourceUrl": "", "link": (it.findtext("link") or "").strip(), "date": date, "time": tm, "summary": _summary(it, title)})
         if len(out) >= 40:
             break
     return {"ok": True, "source": pu.hostname, "count": len(out), "data": out}
