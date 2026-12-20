@@ -1,4 +1,4 @@
-# 讓 StockCore API 在 Windows 登入後自動啟動，當掉會自動重啟；另有每 5 分鐘一次的健康檢查，不回應就重啟。
+﻿# 讓 StockCore API 在 Windows 登入後自動啟動，當掉會自動重啟；另有每 5 分鐘一次的健康檢查，不回應就重啟。
 # 用法（在專案資料夾按右鍵「以 PowerShell 執行」，或）：
 #   powershell -ExecutionPolicy Bypass -File deploy\windows\install_autostart.ps1
 # 移除：uninstall_autostart.ps1。不需要系統管理員權限（只註冊目前使用者的工作）。

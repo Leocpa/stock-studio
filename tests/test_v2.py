@@ -381,9 +381,9 @@ class Database(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             path = os.path.join(td, "v2.sqlite")
             db = V2DB.connect(path)
-            self.assertEqual(V2DB.migrate(db), [1])
+            self.assertEqual(V2DB.migrate(db), [1, 2])
             self.assertEqual(V2DB.migrate(db), [])
-            self.assertEqual(V2DB.current_version(db), 1)
+            self.assertEqual(V2DB.current_version(db), 2)
             tables = {r[0] for r in db.execute("select name from sqlite_master where type='table'")}
             for t in ("stocks", "bars_daily", "bars_weekly", "intraday_snapshots", "indicators", "chips_inst", "chips_margin", "scores",
                       "strategy_state", "signal_events", "notifications", "backtest_runs"):

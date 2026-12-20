@@ -57,6 +57,9 @@ DEFAULTS = {
                  "div_pivot_k": 3, "div_lookback": 40, "squeeze_bw_pct": 5.0},
     "risk": {"risk_per_trade_pct": 0.25, "max_open_plans": 2, "daily_loss_limit_pct": 0.75,
              "pause_after_losses": 2, "max_gap_pct": 5.0, "min_rel_vol": 1.0},
+    "monitor": {"max_quote_age_sec": 180, "interval_min": 10, "relvol_min_days": 5, "relvol_tolerance_min": 5,
+                "relvol_lookback_days": 20, "snapshot_keep_days": 90, "min_bars": 40, "max_bar_age_days": 5},
+    "notify": {"max_attempts": 3, "error_throttle_min": 30, "channel": "telegram"},
     "execution": {"entry_start": "09:15", "entry_end": "10:30", "no_chase_after": "13:00",
                   "risk_review": "13:20", "orders_enabled": False},
 }

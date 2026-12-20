@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "note": "複製成 watchlist_conditions.json 後修改。strategies 省略＝A、B、C 全部；expires 過了該日期就標為 EXPIRED。",
+  "stocks": [
+    {"id": "2330", "strategies": ["A", "B", "C"], "expires": null, "note": "範例，非建議"},
+    {"id": "2303", "strategies": ["B", "C"], "expires": "2027-03-31", "note": "範例，非建議"}
+  ],
+  "universe": ["2330", "2303"]
+}

@@ -30,6 +30,11 @@ MIGRATIONS = [
         "CREATE TABLE backtest_trades(run_id INTEGER NOT NULL, stock_id TEXT NOT NULL, entry_d TEXT, exit_d TEXT, entry REAL, exit REAL, ret_pct REAL, net_ret_pct REAL, side TEXT, regime TEXT)",
         "CREATE TABLE system_health(job TEXT NOT NULL, ts TEXT NOT NULL, ok INTEGER NOT NULL, duration_ms INTEGER, error TEXT, PRIMARY KEY(job,ts))",
     ]),
+    (2, [
+        "CREATE TABLE notify_throttle(key TEXT PRIMARY KEY, last_at REAL NOT NULL, count INTEGER NOT NULL DEFAULT 1)",
+        "CREATE INDEX idx_snap_day ON intraday_snapshots(stock_id, trade_date)",
+        "CREATE INDEX idx_state_day ON strategy_state(d, state)",
+    ]),
 ]
 
 
@@ -62,11 +67,12 @@ def current_version(db):
 def migrate(db, backup=True):
     """依序套用尚未套用的遷移；回傳已套用的版本清單。"""
     cur, applied = current_version(db), []
+    pending = [m for m in MIGRATIONS if m[0] > cur]
+    if pending and backup and db.path != ":memory:" and os.path.exists(db.path) and os.path.getsize(db.path) > 0:
+        shutil.copyfile(db.path, "%s.bak-v%d" % (db.path, cur))      # 只在第一個待套用遷移之前備份一次
     for ver, stmts in MIGRATIONS:
         if ver <= cur:
             continue
-        if backup and db.path != ":memory:" and os.path.exists(db.path) and os.path.getsize(db.path) > 0:
-            shutil.copyfile(db.path, "%s.bak-v%d" % (db.path, cur))
         with db:
             for s in stmts:
                 db.execute(s)
@@ -105,5 +111,46 @@ def record_notification(db, event_id, channel, state, message=None, error=None):
     att = (r["attempts"] if r else 0) + 1
     db.execute("INSERT OR REPLACE INTO notifications(event_id,channel,state,attempts,last_error,sent_at,message) VALUES(?,?,?,?,?,?,?)",
                (event_id, channel, state, att, error, _now() if state == "SENT" else None, message))
+    db.commit()
+    return True
+
+
+# ---- 盤中監控用的存取 ----
+def save_snapshot(db, stock_id, ts, price, cum_volume_lots, bid, ask, is_realtime, quote_time, source):
+    """只在報價有效且為即時時才應呼叫。ts＝本機收到時間（台北），quote_time＝報價自帶時間。"""
+    db.execute("INSERT OR REPLACE INTO intraday_snapshots(stock_id,ts,price,cum_volume_lots,bid,ask,is_realtime,quote_time,source,trade_date,fetched_at,available_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+               (stock_id, ts, price, cum_volume_lots, bid, ask, 1 if is_realtime else 0, quote_time, source, ts[:10], _now(), quote_time))
+    db.commit()
+
+
+def get_state(db, stock_id, strategy_id, d):
+    r = db.execute("SELECT state, conditions, plan FROM strategy_state WHERE stock_id=? AND strategy_id=? AND d=?", (stock_id, strategy_id, d)).fetchone()
+    if not r:
+        return None
+    return {"state": r["state"], "conditions": json.loads(r["conditions"] or "[]"), "plan": json.loads(r["plan"] or "null")}
+
+
+def set_state(db, stock_id, strategy_id, d, state, conditions=None, plan=None, source="stockcore.v2.monitor", data_status="ok"):
+    db.execute("INSERT OR REPLACE INTO strategy_state(stock_id,strategy_id,d,state,conditions,plan,updated_at,source,trade_date,fetched_at,available_at,data_status) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+               (stock_id, strategy_id, d, state, json.dumps(conditions or [], ensure_ascii=False, default=str),
+                json.dumps(plan, ensure_ascii=False, default=str), _now(), source, d, _now(), _now(), data_status))
+    db.commit()
+
+
+def record_health(db, job, ok, duration_ms=0, error=None):
+    db.execute("INSERT OR REPLACE INTO system_health(job,ts,ok,duration_ms,error) VALUES(?,?,?,?,?)",
+               (job, _now(), 1 if ok else 0, int(duration_ms), (error or "")[:500] or None))
+    db.commit()
+
+
+def throttle(db, key, minutes, now_ts=None):
+    """同一 key 在 minutes 內只放行一次。回傳 True＝可以送。"""
+    t = now_ts if now_ts is not None else time.time()
+    r = db.execute("SELECT last_at, count FROM notify_throttle WHERE key=?", (key,)).fetchone()
+    if r and t - r["last_at"] < minutes * 60:
+        db.execute("UPDATE notify_throttle SET count=count+1 WHERE key=?", (key,))
+        db.commit()
+        return False
+    db.execute("INSERT OR REPLACE INTO notify_throttle(key,last_at,count) VALUES(?,?,1)", (key, t))
     db.commit()
     return True

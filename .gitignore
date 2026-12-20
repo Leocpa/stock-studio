@@ -9,3 +9,7 @@ smoke_out/
 logs/
 .env.bak
 .env.tmp
+*.sqlite.bak-*
+*.lock
+config/watchlist_conditions.json
+config/tw_calendar.json
