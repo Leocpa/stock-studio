@@ -14,6 +14,7 @@
 import argparse
 import hmac
 import json
+import os
 import re
 import sys
 import threading
@@ -83,9 +84,35 @@ def make_handler(service, api_key=None, anthropic_key=None, origins=None, requir
 
         def do_GET(self):
             u = urllib.parse.urlparse(self.path)
+            if u.path == "/stock" and service.fm.token and (os.environ.get("REALTIME_SOURCE") or "auto").lower() != "mis":
+                if self._stock_via_service(u):
+                    return
             if not u.path.startswith("/api/v1/"):
                 return super().do_GET()
             return self._v1("GET", u)
+
+        def _stock_via_service(self, u):
+            """舊版 /stock（網頁的即時報價方塊與持股監控使用）：有 FinMind token 時優先走 service.quote
+            （FinMind 即時快照，方案不足自動退回 MIS），輸出維持舊格式。回 False 表示交給舊流程。"""
+            ids = [i for i in re.split(r"[,\s]+", (urllib.parse.parse_qs(u.query).get("ids") or [""])[0]) if i]
+            if not ids or len(ids) > 20 or not all(re.fullmatch(r"[0-9A-Za-z]{3,6}", i) for i in ids):
+                return False
+            res = service.quote(ids)
+            if not res.get("ok") or not any(r.get("source") == "FinMind" for r in res["data"]):
+                return False
+            out = []
+            for r in res["data"]:
+                d, _, t = (r.get("asOf") or "").partition(" ")
+                out.append({"id": r["id"], "name": r.get("name"), "market": r.get("market"), "price": r["price"],
+                            "priceSrc": "last", "prev": r.get("prevClose"), "change": r.get("change"),
+                            "changePct": r.get("changePct"), "open": r.get("open"), "high": r.get("high"),
+                            "low": r.get("low"), "volume": r.get("volume"), "bid": r.get("bid"), "ask": r.get("ask"),
+                            "upper": r.get("upper"), "lower": r.get("lower"), "date": d or None, "time": t or None,
+                            "isRealtime": r["isRealtime"], "session": r["session"], "ageSec": r["ageSec"],
+                            "label": r["label"], "source": r["source"]})
+            self._send(200, {"ok": True, "source": res["meta"].get("source"), "data": out,
+                             "notes": res["meta"].get("notes"), "serverTime": time.strftime("%H:%M:%S")})
+            return True
 
         def do_POST(self):
             u = urllib.parse.urlparse(self.path)

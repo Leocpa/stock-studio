@@ -127,6 +127,55 @@ class Api(unittest.TestCase):
         c, j, _ = call(self.base, "/health")
         self.assertEqual((c, j["service"]), (200, "realtime_proxy"))
 
+class LegacyStockViaFinMind(unittest.TestCase):
+    """舊版 /stock（網頁即時報價方塊、持股監控）有 FinMind token 時改走即時快照，並維持舊格式。"""
+
+    def _serve(self, fetch, token, now):
+        http = mkhttp(fetch)
+        svc = DataService(http=http, cache=Cache(), token=token, clock=lambda: now,
+                          mis=MIS(client=http, clock=lambda: now))
+        srv = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(svc, api_key=KEY, origins=["*"],
+                                                                 limiter=RateLimiter(per_min=1000)))
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        self.addCleanup(srv.shutdown)
+        return "http://127.0.0.1:%d" % srv.server_address[1]
+
+    def _snap(self, date):
+        return {"status": 200, "data": [{"stock_id": "2330", "date": date, "open": 996, "high": 1001, "low": 995,
+                                         "close": 1000, "change_price": 5, "change_rate": 0.5, "buy_price": 999,
+                                         "sell_price": 1000, "total_volume": 30000, "yesterday_close": 995,
+                                         "limit_up": 1090, "limit_down": 900}]}
+
+    def test_stock_uses_finmind_snapshot_in_legacy_shape(self):
+        f = FakeFetch().add("TaiwanStockInfo", {"status": 200, "data": INFO_ROWS}).add(
+            "taiwan_stock_tick_snapshot", self._snap("2026-12-21 10:00:00.000000"))
+        base = self._serve(f, "T", dt.datetime(2026, 12, 21, 10, 0, 10))
+        c, j, _ = call(base, "/stock?ids=2330")
+        q = j["data"][0]
+        self.assertEqual((c, j["source"], q["id"], q["price"], q["prev"], q["date"], q["time"]),
+                         (200, "FinMind", "2330", 1000.0, 995.0, "20261221", "10:00:00"))
+        self.assertTrue(q["isRealtime"])
+        self.assertEqual((q["upper"], q["lower"], q["volume"]), (1090.0, 900.0, 30000.0))
+
+    def test_stock_after_hours_snapshot_is_not_realtime(self):
+        f = FakeFetch().add("TaiwanStockInfo", {"status": 200, "data": INFO_ROWS}).add(
+            "taiwan_stock_tick_snapshot", self._snap("2026-12-21 13:30:00.000000"))
+        base = self._serve(f, "T", dt.datetime(2026, 12, 21, 16, 0, 0))
+        q = call(base, "/stock?ids=2330")[1]["data"][0]
+        self.assertFalse(q["isRealtime"])
+        self.assertEqual(q["label"], "收盤價（非即時）")
+
+    def test_stock_without_token_keeps_legacy_path(self):
+        f = FakeFetch().add("TaiwanStockInfo", {"status": 200, "data": INFO_ROWS}).add(
+            "taiwan_stock_tick_snapshot", self._snap("2026-12-21 10:00:00.000000"))
+        base = self._serve(f, None, dt.datetime(2026, 12, 21, 10, 0, 10))
+        try:
+            call(base, "/stock?ids=2330")
+        except Exception:
+            pass  # 舊流程會真的去連 MIS（測試環境連不到），這裡只確認沒有呼叫 FinMind 即時端點
+        self.assertFalse(any("taiwan_stock_tick_snapshot" in u for u in f.urls()))
+
+
 
 if __name__ == "__main__":
     unittest.main()

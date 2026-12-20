@@ -13,7 +13,8 @@
 cp .env.example .env          # Windows：copy .env.example .env
 ```
 - `STOCK_API_KEY`：對外開放時**必填**（沒有就拒絕啟動）；AI 敘述／AI 代理也靠它授權。用 `python scripts/rotate_key.py --generate STOCK_API_KEY` 產生。
-- `FINMIND_TOKEN`：選填；沒有就用匿名額度（約 300 次／小時）。
+- `FINMIND_TOKEN`：選填；沒有就用匿名額度（約 300 次／小時）。若帳號是 Sponsor 以上方案，個股即時報價會優先用 FinMind 即時快照（見下方「即時報價來源」）。
+- `REALTIME_SOURCE`：選填；`auto`（預設，有 token 先試 FinMind，失敗退回證交所 MIS）、`mis`（只用 MIS）、`finmind`（只用 FinMind，不退回）。
 - `ANTHROPIC_API_KEY`：選填；只有要用 AI 敘述才需要。
 - `ALLOWED_ORIGINS`：允許呼叫的網頁來源，預設含 `https://leocpa.github.io`。
 
@@ -79,3 +80,12 @@ python3 /opt/stockcore/scripts/healthcheck.py --deep
 | 網頁 429 | 每個 IP 每分鐘 120 次上限；稍候或調整 |
 | FinMind 402／limit | 匿名額度用完；設定 `FINMIND_TOKEN`，或等下一小時（有過期快取時會標 `stale`）|
 | 報告某資料集顯示「失敗」 | 看 `sources[].error`；官方備援只涵蓋日 K 與籌碼，財報目前只有 FinMind |
+
+
+## 即時報價來源
+
+- 順序：FinMind `taiwan_stock_tick_snapshot`（需 Sponsor 以上，Sponsor 約每 10 秒更新、Sponsor Pro 每秒）→ 證交所 MIS。沒設 token、方案不足（400／401／403）、額度用盡、格式不符或查無資料，都會自動退回 MIS；失敗後 10 分鐘內不再重試 FinMind，避免白白消耗額度。回應的 `meta.notes` 會寫明退回原因，每筆報價有 `source`。
+- 「是否即時」只看成交時間：必須在盤中時段、成交日為今天、且距現在不超過 180 秒；盤後、收盤價、前一交易日資料一律標非即時。FinMind 的 `is_closed` 欄位不納入判斷。
+- 網頁的主頁即時報價方塊與持股監控走舊版 `/stock`：後端有 FinMind token 時改由同一個服務回覆（格式不變），沒有 token 就維持原本的 MIS 流程。
+- FinMind 官方提醒：個股即時需於會員中心填姓名、電話、地址，期限 2027-01-31，逾期未填會回 403（本系統會自動退回 MIS，但就不是 FinMind 來源了）；2027-02-01 起每次最多 50 檔（本系統一次最多 30 檔）。
+- 期貨、選擇權快照（`taiwan_futures_snapshot`、`taiwan_options_snapshot`，約 30 秒更新）目前未接入，期貨維持原本的期交所即時報價。

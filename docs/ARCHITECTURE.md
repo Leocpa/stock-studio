@@ -147,3 +147,11 @@ FinMind 資料請標示來源；免費／Backer 方案為個人、非商業用�
 - **告警**：`smoke-live` 每週一自動跑，現在失敗會回傳非 0 結束碼（之前即使檢查失敗也回 0，不會觸發通知），GitHub 會寄信給倉庫擁有者。
 - **驗收（皆已實測）**：離線測試 124 項（含 12 項維運測試：健康檢查成功／失敗／錯誤服務、金鑰輪替不改程式即生效、公開綁定無金鑰拒絕啟動、金鑰掃描能抓到植入的假金鑰且倉庫乾淨）；CI `docker` 工作以 compose 實際建置，容器 healthy、uid 10001、根目錄唯讀、映像層無金鑰、重啟後恢復健康；systemd 單元檔通過 `systemd-analyze verify`。
 - **尚未實測**：Windows 的兩個 PowerShell 腳本（沙盒是 Linux，只做了靜態檢查，請第一次由你實際執行並回報）；在真正雲端 VM 上的 https 與網域設定。
+
+## 11. 即時資訊（FinMind 即時快照）
+
+- 新增 `FinMind.tick_snapshot`（`taiwan_stock_tick_snapshot`，Authorization 標頭帶 token，不進網址）；`DataService.quote` 改為「FinMind → MIS」兩層備援，舊版 `/stock` 在有 token 時也走同一條路，輸出格式不變，另加 `source`。
+- 即時判斷沿用 `classify_quote`（時段＋日期＋資料新舊 ≤180 秒）；不採用 FinMind 的 `is_closed`。成交量單位為張（上市櫃）。
+- 網頁即時報價方塊在資料來源為 FinMind 時顯示「資料來源：FinMind 即時快照」。
+- **驗收**：離線測試新增 9 項（即時／延遲／盤後旗標、方案不足退回 MIS 且 10 分鐘內不重打、無 token 與 `REALTIME_SOURCE=mis` 不呼叫 FinMind、token 不進網址、舊版 `/stock` 格式、網頁來源標示）。`smoke-live` 新增 FinMind 快照檢查（無 Sponsor 時「被拒絕」視為預期）。
+- **尚未實測**：沒有 Sponsor 方案的實際回應。欄位名稱依官方文件 Schema 撰寫；多代號查詢的參數格式文件未寫明，程式用逗號分隔，若查不到會逐檔補查。第一次請用 Sponsor token 跑 `smoke-live` 或實測確認。

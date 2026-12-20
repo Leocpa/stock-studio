@@ -18,7 +18,7 @@ from stockcore.sources.twse import TWSE, roc_to_iso
 from stockcore.symbols import Resolver, classify
 from stockcore.validate import clean_bars, reconcile
 
-TW = lambda s: dt.datetime.strptime(s, "%Y-%m-%d %H:%M")  # noqa: E731
+TW = lambda s: dt.datetime.strptime(s, "%Y-%m-%d %H:%M:%S" if s.count(":") == 2 else "%Y-%m-%d %H:%M")  # noqa: E731
 
 
 class Symbols(unittest.TestCase):
@@ -403,6 +403,66 @@ class Service(unittest.TestCase):
         self.assertEqual(r["data"][0]["label"], "收盤價（非即時）")
         r2 = self.svc(f, "2026-12-21 13:30").quote(["2330"])  # 剛收盤 (13:30 closing_auction，資料新)
         self.assertTrue(r2["data"][0]["isRealtime"])
+
+    # ---------- FinMind 即時快照（需 Sponsor） ----------
+    def _snap(self, close="1000", date="2026-12-21 10:00:00.000000", sid="2330"):
+        return {"status": 200, "data": [{"stock_id": sid, "date": date, "open": 996, "high": 1001, "low": 995,
+                                         "close": close, "change_price": 5, "change_rate": 0.5, "buy_price": 999,
+                                         "sell_price": 1000, "total_volume": 30000, "yesterday_close": 995,
+                                         "limit_up": 1090, "limit_down": 900, "TickType": 1}]}
+
+    def test_finmind_snapshot_live_only_when_fresh_in_session(self):
+        f = self.base_fetch().add("taiwan_stock_tick_snapshot", self._snap(date="2026-12-21 10:00:00.000000"))
+        r = self.svc(f, "2026-12-21 10:00:20", token="T").quote(["2330"])
+        q = r["data"][0]
+        self.assertTrue(r["ok"] and q["isRealtime"], r)
+        self.assertEqual((q["source"], q["price"], q["prevClose"], q["name"], q["market"]),
+                         ("FinMind", 1000.0, 995.0, "台積電", "twse"))
+        self.assertEqual(r["meta"]["source"], "FinMind")
+        self.assertNotIn("getStockInfo", " ".join(f.urls()))
+        c = [x for x in f.calls if "taiwan_stock_tick_snapshot" in x["url"]][0]
+        self.assertEqual(c["headers"]["Authorization"], "Bearer T")
+        self.assertNotIn("token", c["url"].lower())  # token 只放標頭，不進網址
+
+    def test_finmind_snapshot_after_hours_or_stale_is_not_realtime(self):
+        f = self.base_fetch().add("taiwan_stock_tick_snapshot", self._snap(date="2026-12-21 13:30:00.000000"))
+        q = self.svc(f, "2026-12-21 16:00", token="T").quote(["2330"])["data"][0]
+        self.assertFalse(q["isRealtime"])
+        self.assertEqual(q["label"], "收盤價（非即時）")
+        f2 = self.base_fetch().add("taiwan_stock_tick_snapshot", self._snap(date="2026-12-21 09:30:00.000000"))
+        q2 = self.svc(f2, "2026-12-21 10:00:00", token="T").quote(["2330"])["data"][0]
+        self.assertFalse(q2["isRealtime"])
+        self.assertIn("延遲", q2["label"])
+
+    def test_finmind_snapshot_tier_error_falls_back_to_mis_and_remembers(self):
+        j = {"msgArray": [{"c": "2330", "n": "台積電", "ex": "tse", "z": "1000.0000", "y": "995.0000",
+                           "d": "20261221", "t": "10:00:00"}]}
+        f = (self.base_fetch().add("taiwan_stock_tick_snapshot", {"status": 403, "msg": "need sponsor"})
+             .add("getStockInfo", j))
+        s = self.svc(f, "2026-12-21 10:00:05", token="T")
+        r = s.quote(["2330"])
+        self.assertTrue(r["ok"], r)
+        self.assertEqual(r["meta"]["source"], "TWSE MIS")
+        self.assertTrue(any("FinMind 即時資訊不可用" in n for n in r["meta"]["notes"]))
+        n0 = sum("taiwan_stock_tick_snapshot" in u for u in f.urls())
+        s.cache.set("quote:2330", None)  # 讓快取失效，再查一次
+        import time as _t
+        _t.sleep(3.1)
+        s.quote(["2330"])
+        self.assertEqual(sum("taiwan_stock_tick_snapshot" in u for u in f.urls()), n0, "失敗後 10 分鐘內不應再打 FinMind")
+
+    def test_quote_without_token_uses_mis_and_realtime_source_mis_forces_it(self):
+        import os
+        j = {"msgArray": [{"c": "2330", "n": "台積電", "ex": "tse", "z": "1000.0000", "y": "995.0000",
+                           "d": "20261221", "t": "10:00:00"}]}
+        f = self.base_fetch().add("getStockInfo", j).add("taiwan_stock_tick_snapshot", self._snap())
+        self.svc(f, "2026-12-21 10:00:05").quote(["2330"])
+        os.environ["REALTIME_SOURCE"] = "mis"
+        try:
+            self.svc(f, "2026-12-21 10:00:05", token="T").quote(["2330"])
+        finally:
+            del os.environ["REALTIME_SOURCE"]
+        self.assertFalse(any("taiwan_stock_tick_snapshot" in u for u in f.urls()))
 
     def test_chips_requires_start_and_reports_empty(self):
         f = self.base_fetch().add("InstitutionalInvestorsBuySell", {"status": 200, "data": []})

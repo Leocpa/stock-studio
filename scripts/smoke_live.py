@@ -125,10 +125,26 @@ def main():
         r = svc.quote(["2330", "6488"])
         if not r["ok"]:
             return False, r["error"]
-        slim = [{k: q[k] for k in ("id", "price", "prevClose", "asOf", "isRealtime", "session", "label")} for q in r["data"]]
+        slim = [{k: q.get(k) for k in ("id", "price", "prevClose", "asOf", "isRealtime", "session", "label", "source")}
+                for q in r["data"]]
+        slim.append({"meta.source": r["meta"].get("source"), "notes": r["meta"].get("notes")})
         bad = [q for q in r["data"] if q["isRealtime"] and q["session"] not in ("open", "closing_auction")]
         return not bad and len(r["data"]) == 2, slim
     check("MIS quote (flags must never claim realtime off-session)", quote)
+
+    def fm_snapshot():
+        # 沒有 Sponsor 方案時，「被拒絕」是預期結果（服務會自動退回 MIS）；有方案時驗證欄位與即時旗標
+        from stockcore.http import SourceError
+        try:
+            rows = svc.fm.tick_snapshot(["2330"], svc.clock)
+        except SourceError as ex:
+            return ex.code in ("auth", "limit", "http"), {"expected_without_sponsor": str(ex)[:160]}
+        if not rows:
+            return False, "空回應"
+        q = rows[0]
+        bad = q["isRealtime"] and q["session"] not in ("open", "closing_auction")
+        return (not bad and q["price"] is not None and q["asOf"]), q
+    check("FinMind tick snapshot (needs Sponsor; auth refusal is expected otherwise)", fm_snapshot)
 
     # ---------- 階段 2：分析引擎（真實資料） ----------
     def analysis(q, need_fund=True, fin=False):

@@ -3,6 +3,7 @@
 envelope = {"ok", "data", "meta": {source, fetchedAt, period, cached, stale, quality, notes}, "error"}
 絕不產生假資料：全部來源失敗就回 ok=False 與具體原因；用過期快取時 meta.stale=True。
 """
+import os
 import datetime as dt
 
 from .cache import Cache
@@ -193,6 +194,8 @@ class DataService:
 
     # ---------- 即時報價 ----------
     def quote(self, ids):
+        """來源順序：FinMind 即時快照（有 token 且方案允許）→ 證交所 MIS。
+        環境變數 REALTIME_SOURCE=mis 可強制只用 MIS；finmind 則不退回。是否即時一律由成交時間判斷。"""
         ids = [i for i in (s.strip().upper() for s in ids) if i][:30]
         if not ids:
             return _err("bad_param", "請提供 ids")
@@ -200,14 +203,47 @@ class DataService:
         hit, age, fresh = self.cache.get(key, TTL["quote"])
         if fresh:
             return hit
-        try:
-            rows = self.mis.quotes(ids)
-        except SourceError as ex:
-            return _err(ex.code, str(ex), source="TWSE MIS",
-                        hint="即時報價需要能連到 mis.twse.com.tw 的後端；請確認後端有啟動且網路可連")
+        pref = (os.environ.get("REALTIME_SOURCE") or "auto").lower()
+        rows, notes, used = [], [], []
+        if pref != "mis" and self.fm.token:
+            off, _, off_fresh = self.cache.get("fm_rt_off", 600)
+            if off_fresh:
+                notes.append("FinMind 即時資訊暫停嘗試（10 分鐘內曾失敗：%s），改用證交所 MIS" % off)
+            else:
+                try:
+                    rows = self.fm.tick_snapshot(ids, self.clock)
+                    used.append("FinMind")
+                    self._fill_names(rows)
+                except SourceError as ex:
+                    self.cache.set("fm_rt_off", str(ex)[:120])
+                    notes.append("FinMind 即時資訊不可用（%s；需 Sponsor 以上方案），改用證交所 MIS" % ex)
+        elif pref != "mis":
+            notes.append("未設定 FinMind token，使用證交所 MIS")
+        need = [i for i in ids if i not in {r["id"] for r in rows}]
+        if need and pref != "finmind":
+            try:
+                rows += self.mis.quotes(need)
+                used.append("TWSE MIS")
+            except SourceError as ex:
+                if not rows:
+                    return _err(ex.code, str(ex), source="TWSE MIS", notes=notes,
+                                hint="即時報價需要能連到 mis.twse.com.tw 的後端；請確認後端有啟動且網路可連")
+                notes.append("部分代號改查證交所 MIS 失敗：%s" % ex)
+        elif need and not rows:
+            return _err("empty", "FinMind 查無即時資料", source="FinMind", notes=notes)
         got = {r["id"] for r in rows}
-        res = _ok(rows, source="TWSE MIS", realtimeAny=any(r["isRealtime"] for r in rows),
+        res = _ok(rows, source=" + ".join(used) or "none", realtimeAny=any(r["isRealtime"] for r in rows),
                   missing=[i for i in ids if i not in got],
-                  notes=["isRealtime=false 的報價一律是收盤價或延遲資料，不是即時報價"])
+                  notes=notes + ["isRealtime=false 的報價一律是收盤價或延遲資料，不是即時報價"])
         self.cache.set(key, res)
         return res
+
+    def _fill_names(self, rows):
+        try:
+            rs = self.resolver()
+            for r in rows:
+                info = rs.resolve(r["id"]) or {}
+                r["name"] = r["name"] or info.get("name") or None
+                r["market"] = r["market"] or info.get("market")
+        except Exception:
+            pass
