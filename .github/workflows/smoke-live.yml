@@ -22,6 +22,11 @@ jobs:
         env:
           FINMIND_TOKEN: ${{ secrets.FINMIND_TOKEN }}
         run: python scripts/smoke_live.py | tee smoke_out.log
+      - name: probe financial statement types
+        if: always()
+        env:
+          FINMIND_TOKEN: ${{ secrets.FINMIND_TOKEN }}
+        run: python scripts/probe_fin.py
       - name: probe tpex raw
         if: always()
         run: python scripts/probe_tpex.py
