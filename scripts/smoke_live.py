@@ -185,6 +185,21 @@ def main():
         return v["impliedEpsFromPer"] is not None and (chk is None or chk["ok"]), {"per": v["per"], "impliedEps": v["impliedEpsFromPer"], "ttmEps": f["ttm"]["eps"], "check": chk}
     check("2330 PER-implied EPS vs 4-quarter EPS sum", per_cross)
 
+    def series_check():
+        d = svc.analysis("2330", with_series=True)["data"]
+        c, L = d["chart"], d["indicators"]["latest"]
+        bad = []
+        for k in ("dates", "open", "high", "low", "close", "volume"):
+            if len(c[k]) != c["n"]:
+                bad.append(k)
+        for k in ("sma5", "sma20", "sma60", "sma120", "rsi14", "adx", "vwap20"):
+            if len(c["series"][k]) != c["n"]:
+                bad.append(k)
+        if abs(c["series"]["sma20"][-1] - L["sma20"]) > 1e-3 or abs(c["series"]["rsi14"][-1] - L["rsi14"]) > 1e-3:
+            bad.append("latest!=series")
+        return not bad, {"n": c["n"], "last": c["dates"][-1], "bad": bad, "volumeUnit": c["unit"]}
+    check("analysis chart series aligned with latest values (2330)", series_check)
+
     os.makedirs("smoke_out", exist_ok=True)
     json.dump(R, open("smoke_out/report.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     failed = [c["name"] for c in R["checks"] if not c["ok"]]
