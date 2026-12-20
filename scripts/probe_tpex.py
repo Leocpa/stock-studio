@@ -15,6 +15,10 @@ urls = [
 for name, u in urls:
     try:
         r = h.get(u, source="probe")
-        print("==", name, r.status, len(r.body)); print(r.text()[:700].replace("\n", " "))
+        print("==", name, r.status, len(r.body)); print(r.text()[:300].replace("\n", " "))
+        try:
+            import json; j = json.loads(r.text()); t = (j.get("tables") or [{}])[0]; print("KEYS", list(j), "FIELDS", t.get("fields"), "TABLEKEYS", list(t))
+        except Exception:
+            pass
     except Exception as e:
         print("==", name, "ERR", e)

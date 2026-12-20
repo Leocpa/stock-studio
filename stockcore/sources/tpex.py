@@ -44,19 +44,20 @@ class TPEx:
                     if k in f:
                         return i
             return None
-        ix = [col("日期"), col("成交股數", "成交仟股"), col("成交金額", "成交仟元"), col("開盤"), col("最高"),
-              col("最低"), col("收盤"), col("成交筆數")]
+        ix = [col("日期"), col("成交股數", "成交仟股", "成交張數", "成交量"), col("成交金額", "成交仟元"), col("開盤"),
+              col("最高"), col("最低"), col("收盤"), col("成交筆數", "筆數")]
         if None in ix[:2] + ix[3:7]:
             raise SourceError("format", "TPEx 新版欄位名稱改了：%s" % fields, source=SRC)
-        unit = 1000 if "仟" in fields[ix[1]] else 1
+        vname = fields[ix[1]]
+        vmul = 1 if "股數" in vname and "仟" not in vname else 1000  # 仟股、張都是 ×1000 才是股
+        amul = 1000 if ix[2] is not None and "仟" in fields[ix[2]] else 1
         out = []
         for r in rows:
-            b = _row(r[ix[0]], r[ix[1]], r[ix[2]] if ix[2] is not None else None, r[ix[3]], r[ix[4]], r[ix[5]],
-                     r[ix[6]], r[ix[7]] if ix[7] is not None else None)
-            if unit == 1:  # 新版若已是「股」，把 _row 的 *1000 還原
-                b["volume"] = b["volume"] / 1000 if b["volume"] is not None else None
-                b["turnover"] = b["turnover"] / 1000 if b["turnover"] is not None else None
-            out.append(b)
+            v, a = num(r[ix[1]]), (num(r[ix[2]]) if ix[2] is not None else None)
+            out.append({"date": roc_to_iso(r[ix[0]]) or r[ix[0]], "open": num(r[ix[3]]), "high": num(r[ix[4]]),
+                        "low": num(r[ix[5]]), "close": num(r[ix[6]]),
+                        "volume": v * vmul if v is not None else None, "turnover": a * amul if a is not None else None,
+                        "trades": num(r[ix[7]]) if ix[7] is not None else None, "source": SRC})
         return out
 
     def _old(self, sid, year, month):

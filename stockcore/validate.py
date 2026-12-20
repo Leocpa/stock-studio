@@ -85,10 +85,10 @@ def clean_bars(bars, tw_now=None, start=None, end=None):
     return good, {"ok": not errors, "errors": errors, "warnings": warnings, "dropped": dropped[:50], "stats": stats}
 
 
-def reconcile(a, b, tol_pct=0.5, label=("a", "b")):
+def reconcile(a, b, tol_pct=0.5, label=("a", "b"), vol_tol_pct=1.0):
     """比對兩個來源重疊日期的收盤價。回傳 {overlap, mismatches, ok}。"""
     mb = {x["date"]: x for x in b}
-    mism, n = [], 0
+    mism, vmism, n = [], [], 0
     for x in a:
         y = mb.get(x["date"])
         if not y:
@@ -97,4 +97,7 @@ def reconcile(a, b, tol_pct=0.5, label=("a", "b")):
         diff = abs(x["close"] / y["close"] - 1) * 100
         if diff > tol_pct:
             mism.append({"date": x["date"], label[0]: x["close"], label[1]: y["close"], "diffPct": round(diff, 3)})
-    return {"overlap": n, "mismatches": mism[:20], "mismatchCount": len(mism), "ok": n > 0 and not mism}
+        if x.get("volume") and y.get("volume") and abs(x["volume"] / y["volume"] - 1) * 100 > vol_tol_pct:
+            vmism.append({"date": x["date"], label[0]: x["volume"], label[1]: y["volume"]})
+    return {"overlap": n, "mismatches": mism[:20], "mismatchCount": len(mism), "volumeMismatches": vmism[:20],
+            "volumeMismatchCount": len(vmism), "ok": n > 0 and not mism and not vmism}
