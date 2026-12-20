@@ -56,6 +56,8 @@ class MIS:
         t = self.clock()
         out = []
         for m in j.get("msgArray") or []:
+            if not m.get("c"):
+                continue  # tse／otc 各查一次，不存在的那邊會回空列
             last, prev = num(m.get("z")), num(m.get("y"))
             c = classify_quote(m.get("d"), m.get("t"), last, t)
             chg = round(last - prev, 2) if last is not None and prev else None

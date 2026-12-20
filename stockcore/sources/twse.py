@@ -103,18 +103,18 @@ class TWSE:
                     return i
             return None
         i_id = find("證券代號")
-        i_f = find("外陸資買賣超股數", exclude=("不含",))
-        if i_f is None:
-            i_f = find("外資", "買賣超", exclude=("自營",))
+        i_f = find("外陸資買賣超股數")          # 外陸資（不含外資自營商）
+        i_fd = find("外資自營商買賣超股數")      # 外資自營商
         i_t = find("投信買賣超股數")
-        i_d = find("自營商買賣超股數", exclude=("自行", "避險"))
+        i_d = find("自營商買賣超股數", exclude=("自行", "避險", "外資"))
         i_all = find("三大法人買賣超股數")
-        if None in (i_id, i_t, i_all) or i_f is None or i_d is None:
+        if None in (i_id, i_f, i_t, i_d, i_all):
             raise SourceError("format", "TWSE T86 欄位名稱改了：%s" % fields, source=SRC)
         out = {}
         for r in rows:
-            out[str(r[i_id]).strip()] = {"foreign": num(r[i_f]), "trust": num(r[i_t]),
-                                        "dealer": num(r[i_d]), "total": num(r[i_all])}
+            fo = (num(r[i_f]) or 0) + ((num(r[i_fd]) or 0) if i_fd is not None else 0)
+            out[str(r[i_id]).strip()] = {"foreign": fo, "trust": num(r[i_t]), "dealer": num(r[i_d]),
+                                        "total": num(r[i_all])}
         return out
 
     def openapi(self, path):

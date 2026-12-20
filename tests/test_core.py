@@ -247,6 +247,23 @@ class Sources(unittest.TestCase):
         self.assertEqual(r[1]["yoyPct"], 30.0)
         self.assertIsNone(r[0]["yoyPct"])
 
+    def test_t86_real_field_names(self):
+        fields = ["證券代號", "證券名稱", "外陸資買進股數(不含外資自營商)", "外陸資賣出股數(不含外資自營商)",
+                  "外陸資買賣超股數(不含外資自營商)", "外資自營商買進股數", "外資自營商賣出股數", "外資自營商買賣超股數",
+                  "投信買進股數", "投信賣出股數", "投信買賣超股數", "自營商買賣超股數", "自營商買進股數(自行買賣)",
+                  "自營商賣出股數(自行買賣)", "自營商買賣超股數(自行買賣)", "自營商買進股數(避險)", "自營商賣出股數(避險)",
+                  "自營商買賣超股數(避險)", "三大法人買賣超股數"]
+        row = ["2330", "台積電"] + ["0"] * 17
+        row[4], row[7], row[10], row[11], row[18] = "1,000", "50", "-200", "30", "880"
+        f = FakeFetch().add("T86", {"stat": "OK", "fields": fields, "data": [row]})
+        r = TWSE(mkhttp(f)).institutional_day("2026-12-18")["2330"]
+        self.assertEqual((r["foreign"], r["trust"], r["dealer"], r["total"]), (1050, -200, 30, 880))
+
+    def test_mis_skips_empty_rows(self):
+        j = {"msgArray": [{"c": "2330", "ex": "tse", "z": "1.0", "y": "1.0", "d": "20261218", "t": "13:30:00"}, {}, {"c": ""}]}
+        m = MIS(client=mkhttp(FakeFetch().add("getStockInfo", j)), clock=lambda: TW("2026-12-21 10:00"))
+        self.assertEqual([q["id"] for q in m.quotes(["2330"])], ["2330"])
+
     def test_mis_never_substitutes_prev_for_price(self):
         j = {"msgArray": [{"c": "2330", "n": "台積電", "ex": "tse", "z": "-", "y": "1000.0000", "o": "-", "h": "-", "l": "-",
                            "v": "0", "b": "999.0000_998.0000_", "a": "1001.0000_", "d": "20261221", "t": "08:59:00",
