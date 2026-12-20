@@ -12,7 +12,7 @@
 | `worker/worker.js` | 13 KB | Cloudflare Worker 版中繼（尚未部署）| — |
 | `scripts/fetch_news.py` + `news-snapshot.yml` | — | GitHub Actions 每 10 分鐘產生新聞快照 | 標準函式庫 |
 | **新增** `stockcore/` | — | 資料層：代碼解析、FinMind／證交所／櫃買、快取、驗證、API、AI 代理 | **僅標準函式庫**（Python 3.9+）|
-| **新增** `tests/`、`scripts/smoke_live.py`、`smoke-live.yml` | — | 離線單元測試 47 項＋真實網路冒煙測試 | — |
+| **新增** `tests/`、`scripts/smoke_live.py`、`smoke-live.yml` | — | 離線單元測試 49 項＋真實網路冒煙測試 | — |
 
 使用者電腦（Windows，`D:\抓資料程式`）：`realtime_proxy.py`、`run_realtime.bat`、`auto_update.bat`、`finmind_2330_price.py`、日／週 CSV、`Finmind api金鑰.txt`。
 
@@ -33,7 +33,7 @@ JS 內已計算 SMA5／20／60、EMA、MACD、RSI、ADX、KD、布林通道、�
 | 檔案 | 階段 | 修改 | 風險與對策 |
 |---|---|---|---|
 | `stockcore/*`（新） | 1 | 見上 | 純新增，不影響現有頁面 |
-| `realtime_proxy.py` | 1 | 補 `isRealtime／session／label`；停止用中間價／昨收當 `price`（改為 `price=None`＋`prevClose`）| 前端 `liveBox` 讀 `priceSrc==='mid'/'prev'`：改後需同步調整該處（階段 3），期間以保留舊欄位 `priceSrc` 相容 |
+| `realtime_proxy.py` | 1（已完成）| 補 `isRealtime／session／label`；`price` 欄位為相容仍保留中間價／昨收的備援值，但此時 `isRealtime=false` 且 `priceSrc` 標明。新的 `stockcore` MIS 客戶端則完全不用中間價／昨收補價（`price=None`）| 前端 `rtBox` 已改為優先採用 `isRealtime／label`（沒有這欄位的舊中繼仍用資料年齡判斷）；階段 3 再把持股與主頁面全面改接 `/api/v1/quote` |
 | `index.html`（資料取得段、`fm()`、`fmR()`、`tryFM`）| 3 | 優先走 `/api/v1/*`，失敗才退回現有直連 | 舊流程保留為備援，避免後端沒開時整頁不能用 |
 | `index.html`（AI 呼叫：`aiRun`、`brief`、`pick`、`intel`）| 3 | 有後端時走 `/api/v1/ai/messages`，不再要求在瀏覽器輸入 Anthropic key | 擁有者模式需輸入 `STOCK_API_KEY`（只授權你自己的後端，可隨時更換）|
 | `stockcore/indicators.py` 等（新）| 2 | Python 指標、型態、基本面 | 與前端 JS 指標需對帳（見階段 2 驗收）|
@@ -48,13 +48,13 @@ JS 內已計算 SMA5／20／60、EMA、MACD、RSI、ADX、KD、布林通道、�
 工作：代碼解析、FinMind／證交所／櫃買客戶端、SQLite 快取（含「上游失敗時回傳過期資料並標示 stale」）、資料驗證（OHLC 一致、重複、缺口、跳空、過舊、當日未收盤標示 provisional）、跨來源對帳（收盤價＋成交量）、API 服務（含 CORS 白名單、頻率限制、金鑰驗證、AI 代理）、MIS 即時報價分級、金鑰管理。
 
 測試方法：
-1. 離線：`python -m unittest discover -s tests`（47 項，不需網路）。
+1. 離線：`python -m unittest discover -s tests`（49 項，不需網路）。
 2. 真實網路：GitHub → Actions → `smoke-live` → Run workflow（或本機 `python scripts/smoke_live.py`）。
 3. 本機啟動：`python -m stockcore.api` 後開 `http://127.0.0.1:8765/api/v1/health`。
 
 驗收條件：
 - 代碼 2330 → 上市／普通股；6488 → 上櫃；0050 → ETF；「台積電」「2330.TW」「6488.TWO」皆正確。
-- 2330、6488、0050 的日 K：FinMind 與官方來源各取得 ≥30 筆，收盤價與成交量對帳零差異。
+- 2330、6488、0050 的日 K：FinMind 與官方來源各取得 ≥30 筆，收盤價對帳零差異；成交量對帳在容許範圍內（證交所 1%、櫃買 6%，因櫃買官方以張為單位且不含零股）。
 - 全部來源失敗時回 `ok:false` 與逐來源原因，**不回任何假資料**；過期快取一定標 `stale:true`。
 - 盤後／非交易時段的報價 `isRealtime:false`，且 `price` 只可能是真實成交價，不用中間價或昨收補。
 - 掃描 repo 與 API 回應，不含任何金鑰字串；`/ai/messages` 無金鑰 401、未設定 503。
@@ -69,7 +69,7 @@ JS 內已計算 SMA5／20／60、EMA、MACD、RSI、ADX、KD、布林通道、�
 ### 階段 3：前端
 工作：一鍵分析儀表板（輸入代碼 → 呼叫 API → 技術／基本面／籌碼／新聞）、互動式 K 線（縮放、十字游標、指標勾選、SMA／布林／VWAP 疊圖，副圖 RSI／MACD／量）、持股監控接 `/quote`（只在 `isRealtime` 時顯示「即時」徽章，否則顯示「收盤價」）、新聞情報沿用現有 03 頁、報告匯出（Markdown／PDF／列印版 HTML，內含來源與資料期間）。
 
-測試方法：Playwright 以假 API 做端到端；既有 `/tmp/t_*.py` 回歸測試全數維持通過。
+測試方法：Playwright（本機 Chrome）以假 API 做端到端，涵蓋查詢、持股、AI 選股、新聞頁、即時徽章；先重建前端回歸測試集（先前的測試腳本放在暫存區已遺失，這次只重做了「即時徽章」一項）。
 
 驗收條件：後端關閉時頁面仍能以舊的直連流程查詢；後端開啟時顯示「資料來源／更新時間／品質」徽章；盤後畫面不出現「即時」字樣。
 
