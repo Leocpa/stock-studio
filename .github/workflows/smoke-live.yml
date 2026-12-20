@@ -1,0 +1,31 @@
+name: smoke-live
+# 真實網路冒煙測試：對 FinMind／證交所／櫃買中心發真實請求，確認資料格式與一致性。
+# 手動觸發（workflow_dispatch），或每週一早上自動跑一次，及早發現上游改版。
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 1 * * 1"
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: offline unit tests
+        run: python -m unittest discover -s tests
+      - name: live smoke
+        env:
+          FINMIND_TOKEN: ${{ secrets.FINMIND_TOKEN }}
+        run: python scripts/smoke_live.py | tee smoke_out.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-report
+          path: |
+            smoke_out/report.json
+            smoke_out.log
