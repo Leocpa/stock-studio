@@ -1,0 +1,7 @@
+[Unit]
+Description=StockCore 健康檢查（失敗就重啟服務）
+After=stockcore.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c '/usr/bin/python3 /opt/stockcore/scripts/healthcheck.py --url http://127.0.0.1:8765 || systemctl restart stockcore'

@@ -6,3 +6,6 @@ __pycache__/
 Finmind api金鑰.txt
 finmind_token.txt
 smoke_out/
+logs/
+.env.bak
+.env.tmp

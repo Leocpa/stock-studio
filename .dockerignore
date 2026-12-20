@@ -1,0 +1,13 @@
+.git
+.env
+.env.*
+.cache
+*.sqlite
+smoke_out
+tests
+web
+dev
+docs
+__pycache__
+Finmind*
+finmind_token.txt

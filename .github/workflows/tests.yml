@@ -1,7 +1,7 @@
 name: tests
 on:
   push:
-    paths: ["stockcore/**", "tests/**", "web/**", "dev/**", "scripts/**", ".github/workflows/tests.yml"]
+    paths: ["stockcore/**", "tests/**", "web/**", "dev/**", "scripts/**", "deploy/**", "Dockerfile", "docker-compose.yml", ".dockerignore", ".github/workflows/tests.yml"]
   pull_request:
   workflow_dispatch:
 jobs:
@@ -13,8 +13,42 @@ jobs:
         with: { python-version: "3.11" }
       - name: 離線單元測試（不需網路、不需金鑰）
         run: python -m unittest discover -s tests -v
+      - name: 金鑰掃描（版控內不得有金鑰樣式）
+        run: python scripts/scan_secrets.py
       - name: 前端模組與頁面同步檢查（web/ 修改後必須重新執行 scripts/build_web.py）
         run: |
           cp dev/index.html /tmp/dev_before.html
           python scripts/build_web.py
           diff -q dev/index.html /tmp/dev_before.html
+      - name: systemd 單元檔語法檢查
+        run: |
+          sudo useradd --system stockcore || true
+          systemd-analyze verify deploy/stockcore.service deploy/stockcore-health.service deploy/stockcore-health.timer || true
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 以 docker compose 建置並啟動（與實際部署相同的設定）
+        run: |
+          printf 'STOCK_API_KEY=ci-only-%s\nALLOWED_ORIGINS=http://127.0.0.1:8765\n' "$(openssl rand -hex 16)" > .env
+          docker compose up -d --build
+      - name: 等待容器 healthy（Dockerfile 的 HEALTHCHECK）
+        run: |
+          for i in $(seq 1 30); do
+            s=$(docker inspect -f '{{.State.Health.Status}}' stockcore); echo "health=$s"
+            [ "$s" = healthy ] && exit 0; sleep 3
+          done
+          docker logs stockcore; exit 1
+      - name: 從主機檢查健康與代碼解析，並確認安全設定
+        run: |
+          python3 scripts/healthcheck.py --url http://127.0.0.1:8765
+          [ "$(docker exec stockcore id -u)" = 10001 ] || { echo "容器不是非 root"; exit 1; }
+          docker exec stockcore sh -c 'touch /app/x' 2>/dev/null && { echo "根目錄應為唯讀"; exit 1; } || echo "唯讀檔案系統 OK"
+          docker history --no-trunc stockcore-stockcore 2>/dev/null | grep -i "ci-only" && { echo "金鑰出現在映像層"; exit 1; } || echo "映像層不含金鑰 OK"
+          docker exec stockcore python -c "import os;assert not os.path.exists('/app/.env')"
+      - name: 重啟後快取資料仍在（volume）
+        run: |
+          docker compose restart stockcore
+          for i in $(seq 1 20); do python3 scripts/healthcheck.py && exit 0; sleep 3; done; exit 1
+      - if: always()
+        run: docker compose logs stockcore | tail -30

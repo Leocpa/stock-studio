@@ -206,7 +206,7 @@ def main():
     print("\n==== %d/%d passed ====" % (len(R["checks"]) - len(failed), len(R["checks"])))
     for n in failed:
         print("FAILED:", n)
-    return 0
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":

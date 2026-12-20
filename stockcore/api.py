@@ -23,10 +23,12 @@ from http.server import ThreadingHTTPServer
 
 import realtime_proxy as legacy
 
+from . import __version__
 from .config import env_list, get_secret, redact
 from .http import Http, SourceError
 from .service import DataService, _err
 
+STARTED = time.time()
 DEFAULT_ORIGINS = "https://leocpa.github.io,http://127.0.0.1:8765,http://localhost:8765"
 AI_MODELS = {"claude-sonnet-5-5", "claude-opus-5-5", "claude-haiku-5-5"}
 AI_MAX_TOKENS = 8000
@@ -96,7 +98,8 @@ def make_handler(service, api_key=None, anthropic_key=None, origins=None, requir
             q = {k: v[0] for k, v in urllib.parse.parse_qs(u.query).items()}
             try:
                 if route == "health":
-                    return self._send(200, {"ok": True, "service": "stockcore-api", "version": "1.0",
+                    return self._send(200, {"ok": True, "service": "stockcore-api", "version": __version__,
+                                            "uptimeSec": int(time.time() - STARTED), "python": sys.version.split()[0],
                                             "finmindToken": bool(service.fm.token), "aiProxy": bool(anthropic_key and api_key),
                                             "auth": "required" if api_key else "none"})
                 if not self._origin_ok():

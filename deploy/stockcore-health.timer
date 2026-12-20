@@ -1,0 +1,9 @@
+[Unit]
+Description=每分鐘檢查 StockCore
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=1min
+
+[Install]
+WantedBy=timers.target

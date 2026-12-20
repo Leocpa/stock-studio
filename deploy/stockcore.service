@@ -1,0 +1,30 @@
+# 安裝：見 docs/DEPLOY.md「Linux VM（systemd）」。程式放 /opt/stockcore，機密放 /etc/stockcore/env（chmod 600）。
+[Unit]
+Description=StockCore API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=stockcore
+Group=stockcore
+WorkingDirectory=/opt/stockcore
+EnvironmentFile=/etc/stockcore/env
+Environment=STOCK_CACHE_DB=/var/lib/stockcore/stockcore.sqlite
+ExecStart=/usr/bin/python3 -m stockcore.api --host 127.0.0.1 --port 8765
+Restart=always
+RestartSec=3
+# 服務卡死（程序還活著但不回應）時，由 systemd 的 watchdog 概念以外的做法補強：下面的 timer 每分鐘做健康檢查並重啟
+StateDirectory=stockcore
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/stockcore
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

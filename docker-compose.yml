@@ -1,0 +1,18 @@
+# 啟動：docker compose up -d --build        停止：docker compose down
+# 需要先複製 .env.example 成 .env 並填入 STOCK_API_KEY（必填）、FINMIND_TOKEN、ANTHROPIC_API_KEY（選填）。
+services:
+  stockcore:
+    build: .
+    container_name: stockcore
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:8765:8765"   # 只對本機開放；要上網請放在 Caddy／Cloudflare Tunnel 後面（見 docs/DEPLOY.md）
+    volumes:
+      - stockcore-data:/data
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+volumes:
+  stockcore-data:

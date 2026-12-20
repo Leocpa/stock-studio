@@ -4,7 +4,7 @@ name: smoke-live
 on:
   workflow_dispatch:
   schedule:
-    - cron: "17 1 * * 1"
+    - cron: "17 1 * * 1"   # 每週一 09:17（台北）；失敗時 GitHub 會寄信給倉庫擁有者
 permissions:
   contents: read
 jobs:
@@ -21,7 +21,9 @@ jobs:
       - name: live smoke
         env:
           FINMIND_TOKEN: ${{ secrets.FINMIND_TOKEN }}
-        run: python scripts/smoke_live.py | tee smoke_out.log
+        run: |
+          set -o pipefail
+          python scripts/smoke_live.py | tee smoke_out.log
       - name: probe financial statement types
         if: always()
         env:

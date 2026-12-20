@@ -1,0 +1,9 @@
+# 反向代理＋自動 https（Let's Encrypt）。把 api.example.com 換成你的網域，DNS A 記錄指到這台機器。
+api.example.com {
+    encode gzip
+    reverse_proxy 127.0.0.1:8765
+    header {
+        Strict-Transport-Security "max-age=31536000"
+        X-Content-Type-Options nosniff
+    }
+}
