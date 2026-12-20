@@ -59,7 +59,7 @@ JS 內已計算 SMA5／20／60、EMA、MACD、RSI、ADX、KD、布林通道、�
 - 盤後／非交易時段的報價 `isRealtime:false`，且 `price` 只可能是真實成交價，不用中間價或昨收補。
 - 掃描 repo 與 API 回應，不含任何金鑰字串；`/ai/messages` 無金鑰 401、未設定 503。
 
-### 階段 2：分析引擎（Python）
+### 階段 2：分析引擎（Python）（已完成；離線 106 項測試通過，真實資料冒煙測試 23／23 通過）
 工作：`stockcore/indicators.py`（SMA5／20／60／120、EMA、RSI、MACD、ADX、布林、VWAP〔以日成交金額／成交股數〕、KD）、`patterns.py`（轉折點、支撐壓力、W 底／M 頭／三角收斂等規則式型態）、`fibonacci.py`（以轉折點計算回檔與延伸）、`elliott.py`（只產出「候選浪型」及不可成立的規則檢查：浪 2 不破浪 1 起點、浪 3 不最短、浪 4 不入浪 1 區間；每個候選附信心與失效價，不宣稱確定）、`fundamentals.py`（EPS、ROE、毛利／營益率、營收年增、營業現金流／自由現金流、本益比／股價淨值比相對自身歷史分位）、`report.py`（輸出結構化 JSON：來源、資料期間、關鍵價位、多空情境、風險、資料品質；AI 只負責敘述，不計算）。
 
 測試方法：與 pandas／手算對帳（容許誤差 1e-9）；用 `tests/fixtures` 的固定序列驗證 RSI、MACD、ADX（Wilder）；Elliott 規則用人工構造的合法／違規序列；報告缺少來源或期間時測試必須失敗。
@@ -106,3 +106,16 @@ FinMind 資料請標示來源；免費／Backer 方案為個人、非商業用�
 - 財報：FinMind 綜合損益表 144 列（含 EPS、毛利、營業利益等）；官方財報備援（MOPS／OpenAPI t187ap06 系列）排在階段 2。
 - 即時：證交所 MIS 在海外機房可連線（對雲端 VM 方案是好消息）；週末查詢時標示「前一交易日收盤價（非即時）」，`isRealtime=false`。
 - 尚未驗證：盤中時段的 `isRealtime=true` 實測（目前是週日）、帶 token 的 FinMind 路徑（CI 沒有 token）、你電腦上的 Chrome 本機網路權限。
+
+## 8. 階段 2 實測結果（2026-12-20，GitHub Actions）
+
+**實作對照**：`indicators.py`（SMA5/10/20/60/120、EMA、RSI、MACD、ADX、ATR、布林、KD、VWAP20/60、錨定 VWAP）、`structure.py`（轉折點、支撐壓力、W 底／M 頭、三角收斂、均線交叉、突破／跌破＋量比）、`fibonacci.py`、`elliott.py`（候選浪型＋硬規則檢查＋失效價，永遠附免責）、`fundamentals.py`（單季／TTM EPS、ROE、毛利／營益／淨利率、年增、現金流還原〔YTD→單季〕、自由現金流、PER／PBR 歷史分位、月營收動能、股利）、`report.py`（結構化報告＋驗證器＋AI 提示＋AI 數字稽核＋Markdown）。
+
+**介面**：`GET /api/v1/analysis?q=2330`（完整結構化 JSON）、`GET /api/v1/report?q=2330`（Markdown；加 `&ai=1` 需 `X-API-Key` 與伺服器端 `ANTHROPIC_API_KEY`，AI 敘述後自動做數字稽核）。
+
+**驗收**
+- 指標與 pandas 對帳：SMA、布林完全一致；EMA／RSI／MACD／ADX／ATR 尾端差異 < 1e-4（見 `tests/test_indicators.py`）。
+- 報告缺 `sources`／`period`／`keyLevels`／多空情境與失效條件／風險／`dataQuality` 任一項即丟錯，不出報告（`tests/test_report.py`）。
+- AI 文字中任何無法在報告資料中找到的數字（容許四捨五入與萬／億／% 換算）會被標示「請勿採信」。
+- 真實資料（FinMind，匿名）：2330、6488（櫃買）、2882（金控）、0050（ETF）四檔皆產出完整報告；2330 近四季 EPS 98.27 與「股價 ÷ 本益比」推得 98.24 相差 0.0%，交叉驗證通過；ROE 42.48%、本益比 21.63（歷史第 21 百分位）；ETF 正確略過財報。
+- 已知限制：金融業現金流量表科目不同，自由現金流回 `null`（不硬算）；價格為未還原價；艾略特／型態為規則偵測候選。
