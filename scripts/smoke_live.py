@@ -130,6 +130,61 @@ def main():
         return not bad and len(r["data"]) == 2, slim
     check("MIS quote (flags must never claim realtime off-session)", quote)
 
+    # ---------- 階段 2：分析引擎（真實資料） ----------
+    def analysis(q, need_fund=True, fin=False):
+        def f():
+            r = svc.analysis(q)
+            if not r["ok"]:
+                return False, r["error"]
+            d = r["data"]
+            L = d["indicators"]["latest"]
+            problems = []
+            for k in ("sma5", "sma20", "sma60", "sma120", "rsi14", "adx", "macd.dif", "bb.upper", "vwap20"):
+                if L.get(k) is None:
+                    problems.append("指標缺值:" + k)
+            if not (0 <= L["rsi14"] <= 100):
+                problems.append("RSI 超出範圍")
+            if not (L["bb.lower"] <= L["bb.mid"] <= L["bb.upper"]):
+                problems.append("布林順序錯誤")
+            fund = d["fundamentals"]
+            out = {"period": d["period"], "close": d["keyLevels"]["close"], "rsi": round(L["rsi14"], 1), "adx": round(L["adx"], 1),
+                   "support": [x["price"] for x in d["keyLevels"]["support"][:3]], "resistance": [x["price"] for x in d["keyLevels"]["resistance"][:3]],
+                   "patterns": [p["name"] for p in d["structure"]["patterns"]], "elliott": len(d["elliott"]["candidates"]),
+                   "sources": {s["dataset"]: ("ok" if s["ok"] else (s["error"] or {}).get("code")) for s in d["sources"]},
+                   "dataQualityOk": d["dataQuality"]["ok"], "failedDatasets": d["dataQuality"]["datasetsFailed"]}
+            if need_fund:
+                if not fund:
+                    problems.append("基本面缺")
+                else:
+                    out["fund"] = {"asOf": fund["quarters"][-1]["date"], "epsQ": fund["quarters"][-1]["eps"], "epsTtm": fund["ttm"]["eps"],
+                                   "roePct": fund["roe"]["pct"], "per": fund["valuation"]["per"], "pbr": fund["valuation"]["pbr"],
+                                   "perPct": fund["valuation"]["perPercentile"], "fcfTtm": fund["cashflow"]["fcfTtm"],
+                                   "revYoy": fund["monthlyRevenue"]["yoyPct"], "missing": fund["quality"]["missing"],
+                                   "warnings": [w["code"] for w in fund["quality"]["warnings"]], "signals": fund["signals"][:4]}
+                    if fund["ttm"]["eps"] is None:
+                        problems.append("TTM EPS 算不出來")
+                    if fund["roe"]["pct"] is None or not (-50 < fund["roe"]["pct"] < 100):
+                        problems.append("ROE 不合理:%s" % fund["roe"]["pct"])
+            md = __import__("stockcore.report", fromlist=["x"]).render_markdown(d)
+            for h in ("## 資料來源", "## 關鍵價位", "## 多空情境", "## 風險"):
+                if h not in md:
+                    problems.append("報告缺段落:" + h)
+            out["problems"] = problems
+            return not problems, out
+        return f
+    check("analysis 2330 (indicators+structure+fundamentals+report)", analysis("2330"))
+    check("analysis 6488 TPEx", analysis("6488"))
+    check("analysis 2882 financial co.", analysis("2882"))
+    check("analysis 0050 ETF (no fundamentals)", analysis("0050", need_fund=False))
+
+    def per_cross():
+        d = svc.analysis("2330")["data"]
+        f = d["fundamentals"]
+        v = f["valuation"]
+        chk = v["epsTtmCheck"]
+        return v["impliedEpsFromPer"] is not None and (chk is None or chk["ok"]), {"per": v["per"], "impliedEps": v["impliedEpsFromPer"], "ttmEps": f["ttm"]["eps"], "check": chk}
+    check("2330 PER-implied EPS vs 4-quarter EPS sum", per_cross)
+
     os.makedirs("smoke_out", exist_ok=True)
     json.dump(R, open("smoke_out/report.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     failed = [c["name"] for c in R["checks"] if not c["ok"]]

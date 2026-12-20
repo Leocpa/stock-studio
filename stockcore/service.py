@@ -181,6 +181,16 @@ class DataService:
     def cashflow(self, q, start, end=None):
         return self._fm_dataset("cf", q, start, end, "cashflow", "fin")
 
+    def per(self, q, start, end=None):
+        return self._fm_dataset("per", q, start, end, "per", "revenue")
+
+    def dividend(self, q, start, end=None):
+        return self._fm_dataset("div", q, start, end, "dividend", "fin")
+
+    def analysis(self, q):
+        from .report import build_report
+        return build_report(self, q)
+
     # ---------- 即時報價 ----------
     def quote(self, ids):
         ids = [i for i in (s.strip().upper() for s in ids) if i][:30]

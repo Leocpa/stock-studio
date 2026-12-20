@@ -124,7 +124,26 @@ def make_handler(service, api_key=None, anthropic_key=None, origins=None, requir
                     return None, _err("bad_param", "%s 需為 YYYY-MM-DD" % k)
                 return v, None
             code_q = q.get("q", "").strip()
-            if route == "quote":
+            if route in ("analysis", "report"):
+                if not (1 <= len(code_q) <= 30):
+                    return _err("bad_param", "缺少 q（代碼或名稱）"), 400
+                res = service.analysis(code_q)
+                if res["ok"] and route == "report":
+                    from .report import render_markdown
+                    ai_md, audit = None, None
+                    if q.get("ai") == "1":
+                        if not (api_key and anthropic_key):
+                            return _err("ai_disabled", "AI 敘述需要伺服器設定 STOCK_API_KEY 與 ANTHROPIC_API_KEY"), 503
+                        if not self._authed():
+                            return _err("auth", "AI 敘述需要 X-API-Key"), 401
+                        ai_md, audit, err = self._ai_narrative(res["data"], q.get("model", "claude-sonnet-5-5"))
+                        if err:
+                            return err, 502
+                    res = {"ok": True, "data": {"markdown": render_markdown(res["data"], ai_md, audit), "audit": audit},
+                           "meta": res["meta"], "error": None}
+                if res["ok"]:
+                    return res, 200
+            elif route == "quote":
                 ids = [i for i in re.split(r"[,\s]+", q.get("ids", "")) if re.fullmatch(r"[0-9A-Za-z]{2,8}", i)]
                 res = service.quote(ids)
             elif route in ("symbol", "history", "crosscheck", "chips", "revenue", "financials", "balance", "cashflow"):
@@ -150,7 +169,22 @@ def make_handler(service, api_key=None, anthropic_key=None, origins=None, requir
                 return res, 200
             c = res["error"]["code"]
             return res, {"not_found": 404, "ambiguous": 404, "bad_param": 400, "unsupported": 422,
-                         "limit": 429, "auth": 502}.get(c, 502)
+                         "limit": 429, "auth": 502, "insufficient": 422}.get(c, 502)
+
+        def _ai_narrative(self, report, model):
+            from .report import audit_numbers, build_ai_prompt
+            if model not in AI_MODELS:
+                return None, None, _err("bad_param", "model 不在允許清單")
+            try:
+                r = http.post_json("https://api.anthropic.com/v1/messages", {
+                    "model": model, "max_tokens": 3000, "messages": [{"role": "user", "content": build_ai_prompt(report)}]},
+                    {"x-api-key": anthropic_key, "anthropic-version": "2023-06-01"}, source="Anthropic")
+            except SourceError as ex:
+                return None, None, _err(ex.code, redact(ex), source="Anthropic")
+            if r.status != 200:
+                return None, None, _err("ai_upstream", "AI 服務回應 HTTP %s" % r.status, source="Anthropic")
+            text = "".join(b.get("text", "") for b in r.json().get("content", []) if b.get("type") == "text")
+            return text, audit_numbers(report, text), None
 
         def _ai(self, method):
             if method != "POST":

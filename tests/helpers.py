@@ -50,7 +50,7 @@ def bars(n=30, start="2026-11-02", base=100.0, source="FinMind"):
 def fm_price_rows(bs):
     return [{"date": b["date"], "stock_id": "2330", "Trading_Volume": b["volume"], "Trading_money": b["turnover"],
              "open": b["open"], "max": b["high"], "min": b["low"], "close": b["close"], "spread": 0,
-             "Trading_turnover": b["trades"]} for b in bs]
+             "Trading_turnover": b.get("trades", 900.0)} for b in bs]
 
 
 def twse_month_json(bs):
