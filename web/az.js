@@ -31,7 +31,7 @@ async function health(){
   catch(e){el.className='az-chip bad';el.textContent='後端：未連線';return false}
 }
 function offline(msg){
-  $('azMsg').innerHTML='<div class="az-err"><b>無法取得分析資料：</b>'+esc(msg)+'<br>這個分頁需要本機（或你自己部署）的 Python 後端，不會用假資料代替。<br>① 在 <code>D:\\抓資料程式</code> 執行 <code>run_api.bat</code>（預設 <code>http://127.0.0.1:8765</code>）；② 若從 https 網頁連本機，Chrome 會詢問「本機網路存取」，請按允許；③ 後端在雲端時，請到「新聞情報中心 → 診斷」設定中繼位址。<div class="actions" style="margin-top:10px"><button class="btn" id="azLegacy" type="button">改用內建舊版分析（瀏覽器直連資料源）</button></div></div>';
+  $('azMsg').innerHTML='<div class="az-err"><b>無法取得分析資料：</b>'+esc(msg)+'<br>這個分頁需要本機（或你自己部署）的 Python 後端，不會用假資料代替。<br>① 在 <code>D:\\抓資料程式</code> 執行 <code>run_api.bat</code>（預設 <code>http://127.0.0.1:8765</code>）；② 若從 https 網頁連本機，Chrome 會詢問「本機網路存取」，請按允許；③ 後端在雲端時，在網址後面加 <code>?rt=https://你的網域</code> 一次即可記住（或用主頁「即時報價」方塊的網址欄）。<div class="actions" style="margin-top:10px"><button class="btn" id="azLegacy" type="button">改用內建舊版分析（瀏覽器直連資料源）</button></div></div>';
   const b=$('azLegacy');if(b)b.onclick=()=>{try{const t=$('ticker'),q=$('azQ').value.trim();if(t&&q)t.value=q}catch(e){}if(window.tab)window.tab('analysis');const f=$('fetchBtn')||document.querySelector('[data-act="fetch"]');if(f)f.click()};
 }
 

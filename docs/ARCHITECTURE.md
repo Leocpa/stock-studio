@@ -73,7 +73,7 @@ JS 內已計算 SMA5／20／60、EMA、MACD、RSI、ADX、KD、布林通道、�
 
 驗收條件：後端關閉時頁面仍能以舊的直連流程查詢；後端開啟時顯示「資料來源／更新時間／品質」徽章；盤後畫面不出現「即時」字樣。
 
-### 階段 4：部署與維運
+### 階段 4：部署與維運（已完成，見 `docs/DEPLOY.md` 與本文第 10 節）
 工作：Dockerfile／systemd／Windows 工作排程範本、健康檢查與告警、依賴與金鑰輪替程序、`smoke-live` 排程結果通知。驗收：新機器依文件 30 分鐘內可部署；金鑰輪替不需改程式。
 
 ## 4. 即時報價後端部署方案
@@ -133,3 +133,11 @@ FinMind 資料請標示來源；免費／Backer 方案為個人、非商業用�
 **持股監控修正**：`quotes()` 原本只要中繼有回價就標 `live:true`（盤後也會顯示「即時報價」）。改為採用後端的 `isRealtime`（舊中繼沒有此欄位時才以盤中時段判斷），非即時時顯示後端提供的標籤（例如「前一交易日收盤價（非即時）」）。
 
 **測試**（`tests/web/`，真後端＋固定測試資料）：一鍵分析完整渲染、圖表勾選／縮放／平移／十字線、三種匯出內容、AI 編造數字被稽核標出、不存在的代碼顯示錯誤而非假資料、後端離線訊息與舊版備援、其他分頁不受影響、舊版虛構範例報告、持股與主頁「即時」徽章。
+
+## 10. 階段 4 實作（部署與維運）
+
+- **部署檔**：`Dockerfile`（非 root、無第三方相依）、`docker-compose.yml`（只綁 127.0.0.1、唯讀根目錄、丟棄 capability、快取 volume）、`deploy/stockcore.service` ＋ `stockcore-health.service/.timer`（systemd，含沙箱強化與每分鐘健康檢查自動重啟）、`deploy/Caddyfile`（自動 https）、`deploy/windows/install_autostart.ps1`／`uninstall_autostart.ps1`（登入自動啟動、失敗重啟、每 5 分鐘健康檢查）。
+- **維運工具**：`scripts/healthcheck.py`（`--deep` 含代碼解析；結束碼 0／1，Docker／systemd／Windows 共用）；`scripts/rotate_key.py`（產生或互動輸入新金鑰，只改 `.env`，備份、原子寫入、拒絕不在清單內的名稱與含換行的值）；`scripts/scan_secrets.py`（版控內金鑰掃描，CI 每次執行）；`/api/v1/health` 增加 `version`、`uptimeSec`、`python`（不含機密）。
+- **告警**：`smoke-live` 每週一自動跑，現在失敗會回傳非 0 結束碼（之前即使檢查失敗也回 0，不會觸發通知），GitHub 會寄信給倉庫擁有者。
+- **驗收（皆已實測）**：離線測試 124 項（含 12 項維運測試：健康檢查成功／失敗／錯誤服務、金鑰輪替不改程式即生效、公開綁定無金鑰拒絕啟動、金鑰掃描能抓到植入的假金鑰且倉庫乾淨）；CI `docker` 工作以 compose 實際建置，容器 healthy、uid 10001、根目錄唯讀、映像層無金鑰、重啟後恢復健康；systemd 單元檔通過 `systemd-analyze verify`。
+- **尚未實測**：Windows 的兩個 PowerShell 腳本（沙盒是 Linux，只做了靜態檢查，請第一次由你實際執行並回報）；在真正雲端 VM 上的 https 與網域設定。
