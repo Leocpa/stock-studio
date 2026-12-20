@@ -36,7 +36,8 @@ class TPEx:
         if not tables or str(j.get("stat", "ok")).lower() not in ("ok", ""):
             return []
         t = tables[0]
-        fields, rows = t.get("fields") or [], t.get("data") or []
+        fields = ["".join(str(f).split()) for f in (t.get("fields") or [])]  # 實測欄名是「日 期」（含空格）
+        rows = t.get("data") or []
 
         def col(*keys):
             for k in keys:

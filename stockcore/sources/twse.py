@@ -62,7 +62,7 @@ class TWSE:
             raise SourceError("format", "TWSE STOCK_DAY 格式不符", source=SRC)
         if str(j.get("stat", "")).upper() != "OK":
             return []  # 「很抱歉，沒有符合條件的資料!」＝該月無資料（未上市、停牌或尚未開始）
-        fields, rows = j.get("fields") or [], j.get("data") or []
+        fields, rows = ["".join(str(f).split()) for f in (j.get("fields") or [])], j.get("data") or []
         ix = {name: i for i, name in enumerate(fields)}
 
         def col(*keys):
@@ -95,7 +95,7 @@ class TWSE:
                           source=SRC).json()
         if str(j.get("stat", "")).upper() != "OK":
             return {}
-        fields, rows = j.get("fields") or [], j.get("data") or []
+        fields, rows = ["".join(str(f).split()) for f in (j.get("fields") or [])], j.get("data") or []
 
         def find(*keys, exclude=()):
             for i, f in enumerate(fields):

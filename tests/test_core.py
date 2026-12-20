@@ -213,7 +213,7 @@ class Sources(unittest.TestCase):
                                          "data": [["115/12/01", "1,000", "100,000", "100.0", "101.0", "99.0", "100.5", "+0.5", "800"]]}]}
         r = TPEx(mkhttp(FakeFetch().add("tradingStock", new))).price("6488", "2026-12-01", "2026-12-31")
         self.assertEqual((r[0]["volume"], r[0]["turnover"], r[0]["close"]), (1_000_000.0, 100_000_000.0, 100.5))
-        lots = {"stat": "ok", "tables": [{"fields": ["日期", "成交張數", "成交仟元", "開盤", "最高", "最低", "收盤", "漲跌", "成交筆數"],
+        lots = {"stat": "ok", "tables": [{"fields": ["日 期", "成交張數", "成交仟元", "開盤", "最高", "最低", "收盤", "漲跌", "成交筆數"],
                                           "data": [["115/12/01", "8,977", "5,456,109", "618.00", "618.00", "584.00", "618.00", "56.00", "12,314"]]}]}
         r = TPEx(mkhttp(FakeFetch().add("tradingStock", lots))).price("6488", "2026-12-01", "2026-12-31")
         self.assertEqual((r[0]["volume"], r[0]["turnover"], r[0]["trades"]), (8_977_000.0, 5_456_109_000.0, 12314.0))

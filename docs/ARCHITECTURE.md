@@ -1,0 +1,99 @@
+# STOCK SKILL STUDIO 架構盤點與分階段改造計畫
+
+最後更新：2026-12-20。原則：沿用現有深色專業介面與主要功能，**不重寫整個專案**；資料層、分析引擎以新增套件（`stockcore/`）的方式補上，前端逐段接線。
+
+## 1. 現況盤點
+
+### 1.1 檔案與相依
+| 檔案 | 大小 | 角色 | 相依 |
+|---|---|---|---|
+| `index.html`（穩定版）／`dev/index.html` | 約 247 KB | 單檔前端，約 165 個函式、8 個 IIFE 模組（情報、籌碼、財報、提醒、持股、AI 選股、每日簡報、新聞中心） | 無外部 JS 套件；直接呼叫 FinMind、Anthropic、證交所（經中繼）|
+| `realtime_proxy.py` | 17.8 KB | 本機中繼：MIS 即時報價、期貨、MOPS 重訊、新聞 RSS | 僅標準函式庫 |
+| `worker/worker.js` | 13 KB | Cloudflare Worker 版中繼（尚未部署）| — |
+| `scripts/fetch_news.py` + `news-snapshot.yml` | — | GitHub Actions 每 10 分鐘產生新聞快照 | 標準函式庫 |
+| **新增** `stockcore/` | — | 資料層：代碼解析、FinMind／證交所／櫃買、快取、驗證、API、AI 代理 | **僅標準函式庫**（Python 3.9+）|
+| **新增** `tests/`、`scripts/smoke_live.py`、`smoke-live.yml` | — | 離線單元測試 47 項＋真實網路冒煙測試 | — |
+
+使用者電腦（Windows，`D:\抓資料程式`）：`realtime_proxy.py`、`run_realtime.bat`、`auto_update.bat`、`finmind_2330_price.py`、日／週 CSV、`Finmind api金鑰.txt`。
+
+### 1.2 前端目前已有的分析
+JS 內已計算 SMA5／20／60、EMA、MACD、RSI、ADX、KD、布林通道、費波那契（以近 90 日高低點）、關鍵價位與訊號。**沒有**：SMA120、VWAP、自動辨識的 Elliott 候選浪型、技術型態辨識、ROE／現金流／估值的結構化分析。AI 報告的提示詞有要求引用數字，但沒有強制附上資料期間與來源欄位。
+
+### 1.3 對照你的五項「第一優先」
+| 項目 | 現況 | 缺口 | 階段 1 處理 |
+|---|---|---|---|
+| 統一代碼入口 | 各模組各自判斷（`isFutId`、各處正則）| 無上市／上櫃／ETF 類別辨識 | `stockcore.symbols.Resolver`：代碼、名稱、`.TW/.TWO`、全形，輸出市場＋類別＋信心來源 |
+| 整合官方資料源 | 前端直連 FinMind；官方只有 MIS 即時 | 日 K、籌碼、營收沒有官方備援 | FinMind＋證交所 STOCK_DAY／T86／OpenAPI＋櫃買新版端點與 OpenAPI，已用真實網路驗證 |
+| API 層、快取、驗證 | 只有 localStorage 零散快取；無完整性檢查 | 錯誤處理分散、無品質指標 | `service.py`（envelope、備援鏈、過期快取）、`validate.py`、`api.py` |
+| 即時報價 | 依賴使用者電腦開著中繼；中繼會用「買賣中間價」「昨收」補現價 | 盤後資料可能被當成現價；瀏覽器 LNA 可能擋 127.0.0.1 | MIS 只回真實成交價，並以 `isRealtime／session／label` 標示；部署方案見 §4 |
+| 金鑰安全 | 沒有硬編碼（已掃描 repo，無 JWT／`sk-ant`／`AIza` 字串）；但 FinMind token、Anthropic key 存在瀏覽器 localStorage，FinMind token 還會出現在請求網址 | 金鑰在瀏覽器端、可被 DevTools／擴充套件讀取 | 後端持有金鑰（環境變數／`.env`／本機檔，皆已 gitignore）；token 走 Authorization 標頭；AI 代理需 `STOCK_API_KEY` |
+
+## 2. 需修改的檔案與相容性風險
+
+| 檔案 | 階段 | 修改 | 風險與對策 |
+|---|---|---|---|
+| `stockcore/*`（新） | 1 | 見上 | 純新增，不影響現有頁面 |
+| `realtime_proxy.py` | 1 | 補 `isRealtime／session／label`；停止用中間價／昨收當 `price`（改為 `price=None`＋`prevClose`）| 前端 `liveBox` 讀 `priceSrc==='mid'/'prev'`：改後需同步調整該處（階段 3），期間以保留舊欄位 `priceSrc` 相容 |
+| `index.html`（資料取得段、`fm()`、`fmR()`、`tryFM`）| 3 | 優先走 `/api/v1/*`，失敗才退回現有直連 | 舊流程保留為備援，避免後端沒開時整頁不能用 |
+| `index.html`（AI 呼叫：`aiRun`、`brief`、`pick`、`intel`）| 3 | 有後端時走 `/api/v1/ai/messages`，不再要求在瀏覽器輸入 Anthropic key | 擁有者模式需輸入 `STOCK_API_KEY`（只授權你自己的後端，可隨時更換）|
+| `stockcore/indicators.py` 等（新）| 2 | Python 指標、型態、基本面 | 與前端 JS 指標需對帳（見階段 2 驗收）|
+| `index.html`（圖表、儀表板）| 3 | 互動 K 線、指標切換、報告匯出 | 現有 SVG 圖在 `drawChart`/`drawAdv`；採漸進替換，保留舊圖作備援 |
+| `.github/workflows/*` | 1–4 | 冒煙測試、後端部署 | 公開 repo：**不得**把金鑰放進 repo；只用 GitHub Secrets |
+
+主要相容性風險：(1) FinMind 日 K 為未還原價，與前端現有行為一致，但 SMA 在除權息日會有缺口；(2) 成交量單位：FinMind／證交所為「股」，前端目前以「張」顯示（`VU=1000`），API 一律回「股」並在 `meta.volumeUnit` 標明，換算只在前端做；(3) 櫃買新版端點實測單位為「張」，已在解析器依欄位名稱換算並由對帳測試保護；(4) 公開網頁不可持有任何第三方金鑰，擁有者隱藏介面只是「介面隱藏」，不是安全邊界。
+
+## 3. 分階段工作清單（每階段含測試與驗收）
+
+### 階段 1：資料層（本次已完成，見下方驗收結果）
+工作：代碼解析、FinMind／證交所／櫃買客戶端、SQLite 快取（含「上游失敗時回傳過期資料並標示 stale」）、資料驗證（OHLC 一致、重複、缺口、跳空、過舊、當日未收盤標示 provisional）、跨來源對帳（收盤價＋成交量）、API 服務（含 CORS 白名單、頻率限制、金鑰驗證、AI 代理）、MIS 即時報價分級、金鑰管理。
+
+測試方法：
+1. 離線：`python -m unittest discover -s tests`（47 項，不需網路）。
+2. 真實網路：GitHub → Actions → `smoke-live` → Run workflow（或本機 `python scripts/smoke_live.py`）。
+3. 本機啟動：`python -m stockcore.api` 後開 `http://127.0.0.1:8765/api/v1/health`。
+
+驗收條件：
+- 代碼 2330 → 上市／普通股；6488 → 上櫃；0050 → ETF；「台積電」「2330.TW」「6488.TWO」皆正確。
+- 2330、6488、0050 的日 K：FinMind 與官方來源各取得 ≥30 筆，收盤價與成交量對帳零差異。
+- 全部來源失敗時回 `ok:false` 與逐來源原因，**不回任何假資料**；過期快取一定標 `stale:true`。
+- 盤後／非交易時段的報價 `isRealtime:false`，且 `price` 只可能是真實成交價，不用中間價或昨收補。
+- 掃描 repo 與 API 回應，不含任何金鑰字串；`/ai/messages` 無金鑰 401、未設定 503。
+
+### 階段 2：分析引擎（Python）
+工作：`stockcore/indicators.py`（SMA5／20／60／120、EMA、RSI、MACD、ADX、布林、VWAP〔以日成交金額／成交股數〕、KD）、`patterns.py`（轉折點、支撐壓力、W 底／M 頭／三角收斂等規則式型態）、`fibonacci.py`（以轉折點計算回檔與延伸）、`elliott.py`（只產出「候選浪型」及不可成立的規則檢查：浪 2 不破浪 1 起點、浪 3 不最短、浪 4 不入浪 1 區間；每個候選附信心與失效價，不宣稱確定）、`fundamentals.py`（EPS、ROE、毛利／營益率、營收年增、營業現金流／自由現金流、本益比／股價淨值比相對自身歷史分位）、`report.py`（輸出結構化 JSON：來源、資料期間、關鍵價位、多空情境、風險、資料品質；AI 只負責敘述，不計算）。
+
+測試方法：與 pandas／手算對帳（容許誤差 1e-9）；用 `tests/fixtures` 的固定序列驗證 RSI、MACD、ADX（Wilder）；Elliott 規則用人工構造的合法／違規序列；報告缺少來源或期間時測試必須失敗。
+
+驗收條件：指標值與 pandas 參考實作一致；與前端 JS 現有指標的差異有文件說明；每份 AI 報告 JSON schema 驗證通過（必含 `sources`、`period`、`keyLevels`、`bullCase`、`bearCase`、`risks`、`dataQuality`）；資料不足（例如少於 120 根）時該指標回 `null` 並說明，不補數。
+
+### 階段 3：前端
+工作：一鍵分析儀表板（輸入代碼 → 呼叫 API → 技術／基本面／籌碼／新聞）、互動式 K 線（縮放、十字游標、指標勾選、SMA／布林／VWAP 疊圖，副圖 RSI／MACD／量）、持股監控接 `/quote`（只在 `isRealtime` 時顯示「即時」徽章，否則顯示「收盤價」）、新聞情報沿用現有 03 頁、報告匯出（Markdown／PDF／列印版 HTML，內含來源與資料期間）。
+
+測試方法：Playwright 以假 API 做端到端；既有 `/tmp/t_*.py` 回歸測試全數維持通過。
+
+驗收條件：後端關閉時頁面仍能以舊的直連流程查詢；後端開啟時顯示「資料來源／更新時間／品質」徽章；盤後畫面不出現「即時」字樣。
+
+### 階段 4：部署與維運
+工作：Dockerfile／systemd／Windows 工作排程範本、健康檢查與告警、依賴與金鑰輪替程序、`smoke-live` 排程結果通知。驗收：新機器依文件 30 分鐘內可部署；金鑰輪替不需改程式。
+
+## 4. 即時報價後端部署方案
+
+| 方案 | 做法 | 優點 | 缺點／限制 |
+|---|---|---|---|
+| A. 本機（現行）| `python -m stockcore.api`（或舊的 `run_realtime.bat`）| 免費、無金鑰外洩面 | 電腦要開著；Chrome「本機網路存取」權限可能擋 https→127.0.0.1（需在網站設定允許）|
+| B. 雲端 VM（建議）| e2-micro／Lightsail＋Docker，前面放 Caddy／Cloudflare Tunnel 提供 https，設 `STOCK_API_KEY`、`ALLOWED_ORIGINS` | 不依賴個人電腦、無 LNA 問題、排程不漏 | 約 US$0–5／月；已實測 GitHub 美國機房可連上證交所 MIS 與 OpenAPI，雲端 VM 可行性高，仍請在目標機房用 `smoke-live` 同樣的腳本實測 |
+| C. Cloudflare Worker | `worker/worker.js`（只做新聞與報價轉送）| 免維運 | Worker 無 Python 與 SQLite；僅適合轉送，不適合資料層 |
+
+**即時的定義**：只有在盤中時段、報價日期為今天、有成交價、資料時間距今不超過 3 分鐘，才標 `isRealtime:true`；其餘一律標延遲或收盤價。證交所 MIS 本身即是官方「基本市況報導」，報價可能有數秒延遲，僅供參考。
+
+## 5. 金鑰管理規範
+1. 只從環境變數、`.env`（已 gitignore）、或使用者電腦上的 `Finmind api金鑰.txt`（已 gitignore）讀取。
+2. FinMind token 走 `Authorization: Bearer`，不進網址；所有錯誤訊息與日誌經 `redact()` 遮蔽。
+3. Anthropic key 只在後端；前端透過 `/api/v1/ai/messages`＋`STOCK_API_KEY`，後端限制模型清單與 `max_tokens` 上限（8000）。
+4. 對外開放（`--host 0.0.0.0`）時，沒有 `STOCK_API_KEY` 會拒絕啟動。
+5. 公開 repo 不放任何金鑰；CI 用 GitHub Secrets（`FINMIND_TOKEN`，選填）。
+6. 瀏覽器 localStorage 內既有的 `fm_token`、`intel_ai_key`：階段 3 接線完成後提供「一鍵清除」並停止寫入。
+7. 疑似外洩處理：到 FinMind／Anthropic 後台撤銷並重發，更新後端環境變數即可，無需改程式。
+
+## 6. 資料授權提醒
+FinMind 資料請標示來源；免費／Backer 方案為個人、非商業用途，若用於事務所對外服務或業務系統需確認商業授權。證交所／櫃買中心的公開資料請標示來源並避免高頻抓取（程式已內建請求間隔與快取）。報價與分析僅供參考，不構成投資建議。
