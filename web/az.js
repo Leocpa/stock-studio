@@ -44,9 +44,34 @@ async function run(q){
     if(!r.body.ok){const e=r.body.error||{};$('azOut').style.display='none';
       $('azMsg').innerHTML='<div class="az-err"><b>無法產生報告（'+esc(e.code||r.status)+'）：</b>'+esc(e.message||'未知錯誤')+'<br>系統不會用假資料補位。請確認代碼，或稍後再試。</div>';return}
     S.D=r.body.data;S.id=S.D.symbol.id;S.n=Math.min(120,S.D.chart.n);S.end=S.D.chart.n;$('azMsg').innerHTML='';
-    render();
+    render();applySync();
   }catch(e){$('azOut').style.display='none';offline(e.name==='AbortError'?'等待逾時':e.message);health()}
   finally{S.busy=false;$('azGo').disabled=false}
+}
+
+
+/* ---------- 同步到左側「01 分析參數」 ---------- */
+function setField(id,val,ev){const el=$(id);if(!el)return false;if(el.value===String(val))return false;el.value=val;for(const e of(ev||['input','change']))el.dispatchEvent(new Event(e,{bubbles:true}));return true}
+function syncTo01(){
+  const D=S.D,sy=D.symbol,done=[],F=D.fundamentals,K=D.keyLevels;
+  if(!sy||!sy.id)return[];
+  if(setField('ticker',sy.id,['input']))done.push('代碼');else done.push('代碼（相同）');
+  if(sy.name&&setField('company',sy.name,['input']))done.push('公司名稱');
+  const mk=({twse:'TWSE',tpex:'TPEX'})[sy.market];if(mk&&setField('market',mk,['change']))done.push('市場 '+mk);
+  const fib=K.fibonacci;if(fib){const m=fib.direction==='up_leg'?'rise':fib.direction==='down_leg'?'fall':null;if(m&&setField('fibmode',m,['change']))done.push('Fibonacci '+(m==='rise'?'低→高':'高→低'))}
+  if(F&&F.annual&&F.annual.length){
+    const fin={symbol:sy.id,industry:sy.industry||'',unit:'億元',years:F.annual,pe:F.valuation.per>0?F.valuation.per:null,peerPE:null,
+      source:'StockCore Python 後端（FinMind 綜合損益表／資產負債表／本益比）。年度由四季合計；ROE＝歸屬母公司淨利÷期初期末平均母公司權益；營收單位億元；同業本益比未提供（不推定）',asof:K.asOf};
+    const old=($('fin')&&$('fin').value)||'';let keep={};try{if(old.trim())keep=JSON.parse(old)}catch(e){}
+    if(keep.symbol===sy.id)for(const k of['products','moat','risks'])if(keep[k])fin[k]=keep[k]; // 同一檔才保留你自己寫的產品／護城河／風險文字，換股就不沿用
+    if(setField('fin',JSON.stringify(fin,null,1),['input']))done.push('財報 JSON（'+F.annual.length+' 年）')}
+  const pv=(D.structure&&D.structure.pivots||[]).slice(-8).map(p=>+Number(p.price).toFixed(2));
+  if(pv.length>=3&&setField('wave',pv.join(','),['input']))done.push('波浪轉折點（'+pv.length+' 點）');
+  return done}
+function applySync(){
+  const n=$('azSyncNote');if(!$('azSync').checked||!S.D){n.style.display='none';return}
+  try{const d=syncTo01();n.className='az-chip ok';n.textContent='已同步到 01：'+(d.join('、')||'無變動');n.style.display=''}
+  catch(e){n.className='az-chip bad';n.textContent='同步失敗：'+e.message;n.style.display=''}
 }
 
 /* ---------- 版面 ---------- */
@@ -243,6 +268,9 @@ function guard(fn){return async()=>{if(!S.D)return;try{await fn()}catch(e){$('az
 function init(){
   if(!$('view-az'))return;
   bindChart();
+  try{$('azSync').checked=localStorage.getItem('az_sync')!=='0'}catch(e){}
+  $('azSync').onchange=()=>{try{localStorage.setItem('az_sync',$('azSync').checked?'1':'0')}catch(e){}applySync()};
+  {const t=$('ticker');if(t)t.addEventListener('change',()=>{const q=$('azQ');if(q&&!S.busy&&(!q.value||q.value===S.id||q.dataset.auto==='1')){q.value=t.value.trim();q.dataset.auto='1'}});$('azQ').addEventListener('input',()=>{$('azQ').dataset.auto='0'})}
   $('azGo').onclick=()=>run();$('azQ').addEventListener('keydown',e=>{if(e.key==='Enter')run()});
   $('azMd').onclick=guard(async()=>{const d=await mdText(false);dl(fname('md'),d.markdown,'text/markdown;charset=utf-8')});
   $('azCopy').onclick=guard(async()=>{const d=await mdText(false);await navigator.clipboard.writeText(d.markdown);$('azMsg').innerHTML='<div class="progress">已複製 Markdown 報告。</div>'});
@@ -256,7 +284,7 @@ function init(){
     $('azAiOut').innerHTML='<div class="az-aud">'+(a.unverified.length?'<span class="az-chip bad">數字稽核：'+a.unverified.length+' 個數字無法對應到程式計算結果（'+a.unverified.map(esc).join('、')+'），請勿採信</span>':'<span class="az-chip ok">數字稽核通過（檢查 '+a.checked+' 個數字）</span>')+'</div><div class="az-md" style="margin-top:8px">'+esc(d.markdown)+'</div>'});
   const tb=document.querySelector('.tab[data-tab="az"]');
   if(tb)tb.addEventListener('click',()=>{health();if(!$('azQ').value){try{$('azQ').value=($('ticker')&&$('ticker').value)||'2330'}catch(e){$('azQ').value='2330'}}setTimeout(draw,0)});
-  window.AZ={state:S,run,draw,reportHtml,health};
+  window.AZ={state:S,run,draw,reportHtml,health,syncTo01};
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();

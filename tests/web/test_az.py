@@ -74,8 +74,11 @@ class AzUi(unittest.TestCase):
         self.assertEqual(pg.evaluate("document.getElementById('azCv').height"), h0)
         pg.click('button[data-r="60"]')
         self.assertEqual(pg.evaluate("AZ.state.n"), 60)
-        box = pg.locator("#azCv").bounding_box()
-        pg.mouse.move(box["x"] + box["width"] / 2, box["y"] + 100)
+        pg.wait_for_timeout(1500)  # 同步到 01 會觸發舊版即時報價方塊，等版面穩定再量座標
+        cv = pg.locator("#azCv")
+        cv.hover(position={"x": 400, "y": 100})  # 會自動捲到可見處，再用捲動後的座標量
+        box = cv.bounding_box()
+        pg.mouse.move(box["x"] + 400, box["y"] + 100)
         pg.mouse.wheel(0, 300)
         pg.wait_for_timeout(200)
         self.assertGreater(pg.evaluate("AZ.state.n"), 60)
@@ -132,6 +135,72 @@ class AzUi(unittest.TestCase):
         self.assertIn("請勿採信", out)
         self.assertTrue(pg.locator("#azAiOut .az-chip.bad").count() == 1)
         self.assertEqual(pg.evaluate("localStorage.getItem('az_key')"), None)
+
+    def test_sync_fills_01_parameters(self):
+        import json
+        pg = self.new()
+        pg.evaluate("localStorage.removeItem('az_sync')")
+        pg.fill("#ticker", "9999")
+        self.analyse(pg, "2330")
+        pg.wait_for_selector("#azSyncNote", state="visible")
+        self.assertIn("已同步到 01", pg.inner_text("#azSyncNote"))
+        self.assertEqual(pg.input_value("#ticker"), "2330")
+        self.assertEqual(pg.input_value("#company"), "台積電")
+        self.assertEqual(pg.input_value("#market"), "TWSE")
+        self.assertIn(pg.input_value("#fibmode"), ("rise", "fall"))
+        fin = json.loads(pg.input_value("#fin"))
+        self.assertEqual(fin["symbol"], "2330")
+        self.assertEqual(fin["unit"], "億元")
+        self.assertTrue(fin["years"])
+        for k in ("year", "revenue", "grossMargin", "roe", "debtRatio", "eps"):
+            self.assertIn(k, fin["years"][0])
+        self.assertIsNone(fin["peerPE"])  # 沒有的資料不推定
+        self.assertGreater(fin["pe"], 0)
+        wave = [float(x) for x in pg.input_value("#wave").split(",")]
+        piv = pg.evaluate("AZ.state.D.structure.pivots.slice(-8).map(p=>+p.price.toFixed(2))")
+        self.assertEqual(wave, piv)
+        self.assertEqual(self.errors, [])
+
+    def test_sync_keeps_own_notes_only_for_same_symbol(self):
+        import json
+        pg = self.new()
+        self.analyse(pg, "2330")
+        d = json.loads(pg.input_value("#fin"))
+        d.update(products="我的產品筆記", moat="我的護城河", risks="我的風險")
+        pg.evaluate("v=>{const e=document.getElementById('fin');e.value=v}", json.dumps(d, ensure_ascii=False))
+        pg.click("#azGo")
+        pg.wait_for_function("document.getElementById('azSyncNote').textContent.length>0")
+        pg.wait_for_timeout(500)
+        again = json.loads(pg.input_value("#fin"))
+        self.assertEqual(again["products"], "我的產品筆記")
+        self.assertEqual(again["moat"], "我的護城河")
+        # 換成另一檔：不可沿用上一檔的文字
+        pg.evaluate("v=>{const e=document.getElementById('fin');const o=JSON.parse(e.value);o.symbol='1101';e.value=JSON.stringify(o)}")
+        pg.click("#azGo")
+        pg.wait_for_timeout(1500)
+        self.assertNotIn("products", json.loads(pg.input_value("#fin")))
+
+    def test_sync_off_leaves_01_untouched_and_remembers_choice(self):
+        pg = self.new()
+        pg.fill("#ticker", "9999")
+        pg.fill("#company", "原本的公司")
+        pg.uncheck("#azSync")
+        self.analyse(pg, "2330")
+        self.assertEqual(pg.input_value("#ticker"), "9999")
+        self.assertEqual(pg.input_value("#company"), "原本的公司")
+        self.assertEqual(pg.input_value("#fin"), "")
+        self.assertFalse(pg.is_visible("#azSyncNote"))
+        self.assertEqual(pg.evaluate("localStorage.getItem('az_sync')"), "0")
+        pg.reload()
+        pg.click('.tab[data-tab="az"]')
+        self.assertFalse(pg.is_checked("#azSync"))
+
+    def test_changing_01_ticker_updates_analysis_box(self):
+        pg = self.new()
+        pg.evaluate("document.getElementById('azQ').value=''")
+        pg.fill("#ticker", "6488")
+        pg.dispatch_event("#ticker", "change")
+        self.assertEqual(pg.input_value("#azQ"), "6488")
 
     def test_unknown_symbol_shows_error_not_fake_data(self):
         pg = self.new()

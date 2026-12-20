@@ -1,6 +1,7 @@
 <div class="tabview" id="view-az"><div class="split"><div><div class="eyebrow">ONE-CLICK ANALYSIS · PYTHON ENGINE</div><h3 style="margin:5px 0 0;font-size:22px" id="azTitle">一鍵分析儀表板</h3></div><span class="az-state" id="azState"><span class="az-chip" id="azBackend">後端：未檢查</span></span></div>
 <p class="muted" style="margin:6px 0 0;font-size:13px">所有指標、價位與基本面數字都由本機 Python 後端以官方／FinMind 資料計算，AI 不參與計算；每份報告都附資料來源、期間與風險。</p>
 <div class="az-bar"><div class="field"><label for="azQ">股票代碼或名稱</label><input id="azQ" placeholder="2330、6488、0050、台積電" autocomplete="off"></div><div class="actions"><button class="btn primary" id="azGo" type="button">⚡ 一鍵分析</button></div><div class="az-state" id="azMeta"></div></div>
+<div class="az-sync"><label><input type="checkbox" id="azSync" checked> 分析完成後同步到左側「01 分析參數」（代碼、公司名稱、市場、Fibonacci 方向、財報 JSON、波浪轉折點）</label><span id="azSyncNote" class="az-chip" style="display:none"></span></div>
 <div id="azMsg"></div>
 <div id="azOut" style="display:none">
 <div class="az-tiles" id="azTiles"></div>

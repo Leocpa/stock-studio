@@ -39,6 +39,17 @@ def per_rows(n=300, last=20.0):
 
 
 class Fund(unittest.TestCase):
+    def test_annual_only_complete_years_and_hand_checked(self):
+        i, b, c = build()
+        r = analyze_fundamentals(i, b, c, per_rows(), [], [], price=60.0)
+        self.assertEqual([a["year"] for a in r["annual"]], [2025])  # 2024 只有 Q4、2026 只有 3 季 → 不列
+        a = r["annual"][0]
+        self.assertEqual(a["eps"], 4.6)  # 1.0+1.1+1.2+1.3
+        self.assertEqual((a["grossMargin"], a["opMargin"], a["netMargin"], a["debtRatio"]), (50.0, 40.0, 30.0, 40.0))
+        # ROE = 0.3×(100+110+120+130)=138 ÷ 平均權益 (2025-12-31: 1040, 2024-12-31: 1000 → 1020)
+        self.assertEqual(a["roe"], round(138 / 1020 * 100, 1))
+
+
     def test_core_numbers(self):
         i, b, c = build()
         rv = [{"year": 2026, "month": m, "revenue": 100.0 + m} for m in range(1, 11)] + [{"year": 2025, "month": m, "revenue": 90.0 + m} for m in range(1, 13)]

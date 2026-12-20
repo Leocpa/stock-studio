@@ -65,6 +65,10 @@ def decumulate(ytd):
     return out
 
 
+def _r1(x):
+    return round(x, 1) if isinstance(x, (int, float)) else None
+
+
 def analyze_fundamentals(is_rows, bs_rows, cf_rows, per_rows=None, rev_rows=None, div_rows=None, price=None,
                          per_history_note_days=None):
     isv, bsv, cfv = _pivot(is_rows), _pivot(bs_rows), _pivot(cf_rows)
@@ -126,6 +130,23 @@ def analyze_fundamentals(is_rows, bs_rows, cf_rows, per_rows=None, rev_rows=None
         ca, cl = bsv.get("CurrentAssets", {}).get(bs_last), bsv.get("CurrentLiabilities", {}).get(bs_last)
         bal.update({"debtRatioPct": _ratio(li, ta), "currentRatio": round(ca / cl, 2) if ca and cl else None,
                     "totalAssets": ta, "equityParent": eq.get(bs_last)})
+
+    # 年度（四季齊全才算；供「01 分析參數」財報 JSON 使用，營收單位：億元）
+    annual = []
+    liab, ta_all = bsv.get("Liabilities", {}), bsv.get("TotalAssets", {})
+    for y in sorted({d[:4] for d in qdates}):
+        ds = [y + z for z in ("-03-31", "-06-30", "-09-30", "-12-31")]
+        if not all(d in rev and d in eps for d in ds):
+            continue
+        S = lambda dct: sum(dct[d] for d in ds) if all(d in dct for d in ds) else None  # noqa: E731
+        R, G, O, N, E = S(rev), S(gp), S(oi), S(ni_parent), round(sum(eps[d] for d in ds), 2)
+        e1, e0 = eq.get(y + "-12-31"), eq.get("%04d-12-31" % (int(y) - 1))
+        d1 = y + "-12-31"
+        annual.append({"year": int(y), "revenue": round(R / 1e8, 1) if R else None,
+                       "grossMargin": _r1(_ratio(G, R)), "opMargin": _r1(_ratio(O, R)), "netMargin": _r1(_ratio(N, R)),
+                       "roe": _r1(N / ((e1 + e0) / 2) * 100) if (N is not None and e1 and e0) else None,
+                       "debtRatio": _r1(_ratio(liab.get(d1), ta_all.get(d1))), "eps": E})
+    annual = annual[-3:]
 
     # 現金流（累計→單季）
     cfo_y, cfo_key = _pick(cfv, CFO_KEYS)
@@ -221,7 +242,7 @@ def analyze_fundamentals(is_rows, bs_rows, cf_rows, per_rows=None, rev_rows=None
     if rv["yoyPct"] is not None:
         sig.append({"tag": "bull" if rv["yoyPct"] > 0 else "bear", "text": "%s 月營收年增 %.1f%%" % (rv["latestMonth"], rv["yoyPct"]), "basis": {"yoyPct": rv["yoyPct"]}})
 
-    return {"ok": True, "quarters": quarters, "ttm": ttm, "roe": roe, "balance": bal, "cashflow": cash, "valuation": val,
+    return {"ok": True, "annual": annual, "quarters": quarters, "ttm": ttm, "roe": roe, "balance": bal, "cashflow": cash, "valuation": val,
             "monthlyRevenue": rv, "dividends": divs, "signals": sig,
             "quality": {"missing": missing, "warnings": warnings,
                         "notes": ["損益表為單季值；現金流量表由年初累計還原單季；ROE 為近四季歸屬母公司淨利／平均母公司權益",
