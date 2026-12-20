@@ -1,0 +1,15 @@
+<div class="tabview" id="view-az"><div class="split"><div><div class="eyebrow">ONE-CLICK ANALYSIS · PYTHON ENGINE</div><h3 style="margin:5px 0 0;font-size:22px" id="azTitle">一鍵分析儀表板</h3></div><span class="az-state" id="azState"><span class="az-chip" id="azBackend">後端：未檢查</span></span></div>
+<p class="muted" style="margin:6px 0 0;font-size:13px">所有指標、價位與基本面數字都由本機 Python 後端以官方／FinMind 資料計算，AI 不參與計算；每份報告都附資料來源、期間與風險。</p>
+<div class="az-bar"><div class="field"><label for="azQ">股票代碼或名稱</label><input id="azQ" placeholder="2330、6488、0050、台積電" autocomplete="off"></div><div class="actions"><button class="btn primary" id="azGo" type="button">⚡ 一鍵分析</button></div><div class="az-state" id="azMeta"></div></div>
+<div id="azMsg"></div>
+<div id="azOut" style="display:none">
+<div class="az-tiles" id="azTiles"></div>
+<div class="az-chartbox"><div class="az-tools" id="azTools"></div><canvas id="azCv" height="520"></canvas><div class="az-tools" style="margin-top:6px"><span id="azHint">滾輪縮放 · 左右拖曳平移 · 游標顯示十字線與當日數值（價格為未還原價，成交量單位：張）</span></div></div>
+<div class="subhead">多空情境（由規則與數值推導，非預測）</div><div class="az-cols" id="azScen"></div>
+<div class="az-cols" style="margin-top:6px"><div><div class="subhead">關鍵價位</div><div id="azLevels"></div></div><div><div class="subhead">型態與波浪候選</div><div id="azStruct"></div></div></div>
+<div class="az-cols"><div><div class="subhead">基本面</div><div id="azFund"></div></div><div><div class="subhead">籌碼（三大法人）</div><div id="azChips"></div><div class="subhead">風險</div><div id="azRisks"></div></div></div>
+<div class="subhead">資料來源與品質</div><div id="azSrc"></div>
+<div class="subhead">匯出研究報告</div><div class="toolbar"><button class="btn" id="azMd" type="button">下載 Markdown</button><button class="btn" id="azHtml" type="button">下載 HTML 報告</button><button class="btn" id="azPrint" type="button">列印／存成 PDF</button><button class="btn" id="azJson" type="button">下載 JSON</button><button class="btn outline" id="azCopy" type="button">複製 Markdown</button></div>
+<div class="owner-only" style="margin-top:14px"><div class="subhead">AI 敘述（選用，需自己的後端）</div><div class="xnote" style="margin:0 0 8px">AI 只能引用上方 JSON 的數字，輸出後會自動稽核；對不上的數字會被標示「請勿採信」。後端需設定 <code>STOCK_API_KEY</code> 與 <code>ANTHROPIC_API_KEY</code>；此處只輸入你自己後端的 STOCK_API_KEY（只存在這個分頁的 sessionStorage，不會寫入 localStorage 或網址）。</div><div class="toolbar"><input id="azKey" type="password" placeholder="STOCK_API_KEY" style="max-width:260px" autocomplete="off"><button class="btn" id="azAi" type="button">產生含 AI 敘述的報告</button></div><div id="azAiOut"></div></div>
+<div class="az-disc" id="azDisc"></div>
+</div></div>

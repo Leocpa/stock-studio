@@ -196,7 +196,21 @@ def risks(bars, tech, chips, fund, quality, struct):
     return out
 
 
-def build_report(svc, q, today=None):
+def chart_payload(bars, tech, n=250):
+    """給前端 K 線用的欄位式資料：K 棒與所有指標序列皆為 Python 算出，前端只負責畫。"""
+    n = min(n, len(bars))
+    sl = lambda arr: [(_r(v, 4) if isinstance(v, float) else v) for v in arr[-n:]]  # noqa: E731
+    S = tech["series"]
+    ser = {}
+    for k, v in S.items():
+        ser[k] = {kk: sl(vv) for kk, vv in v.items()} if isinstance(v, dict) else sl(v)
+    b = bars[-n:]
+    return {"n": n, "dates": [x["date"] for x in b], "open": [x["open"] for x in b], "high": [x["high"] for x in b],
+            "low": [x["low"] for x in b], "close": [x["close"] for x in b], "volume": [x["volume"] for x in b],
+            "series": ser, "unit": {"volume": "shares"}, "adjusted": False}
+
+
+def build_report(svc, q, today=None, with_series=False):
     """從 DataService 取資料並組成報告。回傳 service 風格 envelope。"""
     from .service import _err, _ok  # 避免循環匯入
     today = today or svc.clock().date()
@@ -252,6 +266,8 @@ def build_report(svc, q, today=None):
                         "provisionalLastBar": qual["stats"].get("provisional", False)},
         "disclaimer": DISCLAIMER,
     }
+    if with_series:
+        report["chart"] = chart_payload(bars, tech)
     validate_report(report)
     return _ok(report, source="stockcore.report", period=report["period"])
 

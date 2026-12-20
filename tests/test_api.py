@@ -130,3 +130,50 @@ class Api(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AnalysisRoutes(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from test_report import fm_fetch
+        cls.f, _ = fm_fetch()
+        cls.f.add("api.anthropic.com", {"content": [{"type": "text", "text": "收盤價 2125 元，目標價 98765.43 元"}], "usage": {}})
+        http = mkhttp(cls.f)
+        svc = DataService(http=http, cache=Cache(), clock=lambda: NOW, mis=MIS(client=http, clock=lambda: NOW))
+        H = make_handler(svc, api_key=KEY, anthropic_key=AIKEY, origins=["https://leocpa.github.io"], limiter=RateLimiter(per_min=1000))
+        cls.srv = ThreadingHTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=cls.srv.serve_forever, daemon=True).start()
+        cls.base = "http://127.0.0.1:%d" % cls.srv.server_address[1]
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.srv.shutdown()
+
+    def test_analysis_json(self):
+        c, j, _ = call(self.base, "/api/v1/analysis?q=2330")
+        self.assertEqual(c, 200, j)
+        self.assertIn("keyLevels", j["data"])
+        self.assertNotIn("chart", j["data"])
+
+    def test_analysis_with_series(self):
+        c, j, _ = call(self.base, "/api/v1/analysis?q=2330&series=1")
+        self.assertEqual(c, 200)
+        self.assertEqual(len(j["data"]["chart"]["dates"]), j["data"]["chart"]["n"])
+
+    def test_report_markdown(self):
+        c, j, _ = call(self.base, "/api/v1/report?q=2330")
+        self.assertEqual(c, 200)
+        self.assertIn("## 資料來源", j["data"]["markdown"])
+
+    def test_report_ai_needs_key_and_audits_numbers(self):
+        c, j, _ = call(self.base, "/api/v1/report?q=2330&ai=1")
+        self.assertEqual(c, 401)
+        c, j, _ = call(self.base, "/api/v1/report?q=2330&ai=1", headers={"X-API-Key": KEY})
+        self.assertEqual(c, 200, j)
+        self.assertIn("98765.43", j["data"]["audit"]["unverified"])
+        self.assertIn("請勿採信", j["data"]["markdown"])
+        self.assertNotIn(AIKEY, json.dumps(j))
+
+    def test_bad_params(self):
+        self.assertEqual(call(self.base, "/api/v1/analysis")[0], 400)
+        self.assertEqual(call(self.base, "/api/v1/analysis?q=%E4%B8%8D%E5%AD%98%E5%9C%A8%E7%9A%84%E5%85%AC%E5%8F%B8XYZ")[0], 404)

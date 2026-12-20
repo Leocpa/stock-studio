@@ -1,0 +1,20 @@
+name: tests
+on:
+  push:
+    paths: ["stockcore/**", "tests/**", "web/**", "dev/**", "scripts/**", ".github/workflows/tests.yml"]
+  pull_request:
+  workflow_dispatch:
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: 離線單元測試（不需網路、不需金鑰）
+        run: python -m unittest discover -s tests -v
+      - name: 前端模組與頁面同步檢查（web/ 修改後必須重新執行 scripts/build_web.py）
+        run: |
+          cp dev/index.html /tmp/dev_before.html
+          python scripts/build_web.py
+          diff -q dev/index.html /tmp/dev_before.html

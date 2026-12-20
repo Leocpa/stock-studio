@@ -127,7 +127,7 @@ def make_handler(service, api_key=None, anthropic_key=None, origins=None, requir
             if route in ("analysis", "report"):
                 if not (1 <= len(code_q) <= 30):
                     return _err("bad_param", "缺少 q（代碼或名稱）"), 400
-                res = service.analysis(code_q)
+                res = service.analysis(code_q, with_series=(q.get("series") == "1" and route == "analysis"))
                 if res["ok"] and route == "report":
                     from .report import render_markdown
                     ai_md, audit = None, None

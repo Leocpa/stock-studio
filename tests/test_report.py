@@ -170,3 +170,24 @@ class Variants(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Chart(unittest.TestCase):
+    def test_series_payload_aligned_and_python_computed(self):
+        f, bars = fm_fetch()
+        env = build_report(svc_for(f), "2330", with_series=True)
+        c = env["data"]["chart"]
+        n = c["n"]
+        for k in ("dates", "open", "high", "low", "close", "volume"):
+            self.assertEqual(len(c[k]), n)
+        for k in ("sma5", "sma20", "sma60", "sma120", "rsi14", "adx", "vwap20"):
+            self.assertEqual(len(c["series"][k]), n, k)
+        for k in ("dif", "signal", "hist"):
+            self.assertEqual(len(c["series"]["macd"][k]), n)
+        for k in ("upper", "mid", "lower"):
+            self.assertEqual(len(c["series"]["bb"][k]), n)
+        # 序列最後一點必須等於報告的 latest 值
+        L = env["data"]["indicators"]["latest"]
+        self.assertAlmostEqual(c["series"]["sma20"][-1], L["sma20"], places=3)
+        self.assertAlmostEqual(c["series"]["rsi14"][-1], L["rsi14"], places=3)
+        self.assertNotIn("chart", build_report(svc_for(f), "2330")["data"])

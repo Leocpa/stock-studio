@@ -187,9 +187,9 @@ class DataService:
     def dividend(self, q, start, end=None):
         return self._fm_dataset("div", q, start, end, "dividend", "fin")
 
-    def analysis(self, q):
+    def analysis(self, q, with_series=False):
         from .report import build_report
-        return build_report(self, q)
+        return build_report(self, q, with_series=with_series)
 
     # ---------- 即時報價 ----------
     def quote(self, ids):
