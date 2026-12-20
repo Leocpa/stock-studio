@@ -132,8 +132,13 @@ class DataService:
         a, b = self.history(q, start, end, "finmind"), self.history(q, start, end, "official")
         if not (a["ok"] and b["ok"]):
             return _err("no_data", "對帳需要兩個來源都有資料", finmind=a.get("error"), official=b.get("error"))
-        return _ok(reconcile(a["data"]["bars"], b["data"]["bars"], label=("finmind", "official")),
-                   source="FinMind vs " + b["meta"]["source"], period={"start": start, "end": end})
+        official = b["meta"]["source"]
+        # 櫃買官方成交量以「張」為單位且不含零股，FinMind 含零股，所以容許差較大；證交所兩邊應幾乎一致
+        vol_tol = 6.0 if official == "TPEx" else 1.0
+        res = reconcile(a["data"]["bars"], b["data"]["bars"], label=("finmind", "official"), vol_tol_pct=vol_tol)
+        res["volumeTolerancePct"] = vol_tol
+        return _ok(res, source="FinMind vs " + official, period={"start": start, "end": end},
+                   notes=["收盤價容許 0.5%%；成交量容許 %.0f%%" % vol_tol])
 
     # ---------- 籌碼／營收／財報 ----------
     def _fm_dataset(self, kind, q, start, end, fn_name, ttl_key):

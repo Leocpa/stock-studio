@@ -280,6 +280,23 @@ class Sources(unittest.TestCase):
         self.assertEqual(q["prevClose"], 1000.0)
 
 
+class LegacyRelay(unittest.TestCase):
+    def test_flags(self):
+        import realtime_proxy as rp
+        real = rp._tw_now
+        try:
+            rp._tw_now = lambda: dt.datetime(2026, 12, 21, 10, 0).timetuple()
+            self.assertTrue(rp._rt_flags("20261221", "09:59:30", 100.0)["isRealtime"])
+            self.assertFalse(rp._rt_flags("20261221", "09:50:00", 100.0)["isRealtime"])
+            self.assertFalse(rp._rt_flags("20261218", "13:30:00", 100.0)["isRealtime"])
+            self.assertFalse(rp._rt_flags("20261221", "09:59:59", None)["isRealtime"])
+            rp._tw_now = lambda: dt.datetime(2026, 12, 21, 15, 0).timetuple()
+            f = rp._rt_flags("20261221", "13:30:00", 100.0)
+            self.assertEqual((f["isRealtime"], f["label"]), (False, "收盤價（非即時）"))
+        finally:
+            rp._tw_now = real
+
+
 class Service(unittest.TestCase):
     def svc(self, f, now="2026-12-21 16:00", token=None):
         return DataService(http=mkhttp(f), cache=Cache(), token=token, clock=lambda: TW(now),
@@ -361,6 +378,18 @@ class Service(unittest.TestCase):
         self.assertTrue(r["ok"])
         self.assertFalse(r["data"]["ok"])
         self.assertEqual(r["data"]["mismatchCount"], 1)
+
+    def test_crosscheck_tpex_volume_tolerance(self):
+        bs = bars(10, "2026-12-01")
+        fm = [dict(b, volume=b["volume"] * 1.04) for b in bs]  # FinMind 含零股，略大於官方「張」
+        tp = {"stat": "ok", "tables": [{"fields": ["日 期", "成交張數", "成交仟元", "開盤", "最高", "最低", "收盤", "漲跌", "筆數"],
+                                        "data": [["%d/%s/%s" % (int(b["date"][:4]) - 1911, b["date"][5:7], b["date"][8:]),
+                                                  "1,000", "100,000", str(b["open"]), str(b["high"]), str(b["low"]),
+                                                  str(b["close"]), "0", "900"] for b in bs]}]}
+        f = (self.base_fetch().add("TaiwanStockPrice", {"status": 200, "data": fm_price_rows(fm)}).add("tradingStock", tp))
+        r = self.svc(f).crosscheck("6488", "2026-12-01", "2026-12-31")
+        self.assertTrue(r["ok"] and r["data"]["ok"], r)
+        self.assertEqual(r["data"]["volumeTolerancePct"], 6.0)
 
     def test_quote_after_hours_is_not_realtime(self):
         j = {"msgArray": [{"c": "2330", "n": "台積電", "ex": "tse", "z": "1000.0000", "y": "995.0000", "o": "996.0000",

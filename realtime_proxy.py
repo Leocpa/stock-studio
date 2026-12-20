@@ -90,6 +90,42 @@ def _open(req, timeout=10):
         raise Upstream(f"連不上上游：{e}")
 
 
+def _tw_now():
+    return time.gmtime(time.time() + 8 * 3600)  # 台北 UTC+8
+
+
+def _rt_flags(d, t, last_price):
+    """是否即時：盤中時段、報價日期為今天、有真實成交價、資料不超過 180 秒。其餘一律不是即時。
+    （與 stockcore/session.py 規則相同；這支檔案要能單獨放在使用者電腦上，所以內建一份。）"""
+    n = _tw_now()
+    today = time.strftime("%Y%m%d", n)
+    hm = n.tm_hour * 60 + n.tm_min
+    if n.tm_wday >= 5:
+        sess = "weekend"
+    elif hm < 510 or hm >= 815:
+        sess = "closed"
+    elif hm < 540:
+        sess = "preopen"
+    else:
+        sess = "open"
+    age = None
+    try:
+        q = time.strptime((d or "") + (t or ""), "%Y%m%d%H:%M:%S")
+        age = max(0, int(time.mktime(n) - time.mktime(q)))
+    except (ValueError, TypeError):
+        pass
+    live = sess == "open" and d == today and last_price is not None and age is not None and age <= 180
+    if live:
+        label = "即時"
+    elif last_price is None:
+        label = "尚無成交（顯示的是昨收或買賣價參考，非即時）"
+    elif d == today:
+        label = "收盤價（非即時）" if sess in ("closed", "weekend") else "延遲報價"
+    else:
+        label = "前一交易日收盤價（非即時）"
+    return {"isRealtime": bool(live), "session": sess, "ageSec": age, "label": label}
+
+
 def _warm_twse():
     """證交所 MIS 要先有 session cookie，每 10 分鐘更新一次。"""
     if time.time() - _twse_warm[0] < 600:
@@ -128,6 +164,7 @@ def get_stocks(ids):
             "volume": _num(m.get("v")),  # 累計成交量（張；指數則無）
             "bid": bid, "ask": ask, "upper": _num(m.get("u")), "lower": _num(m.get("w")),
             "date": m.get("d"), "time": m.get("t"),
+            **_rt_flags(m.get("d"), m.get("t"), last),
         })
     return {"ok": True, "source": "TWSE MIS", "data": out, "serverTime": time.strftime("%H:%M:%S")}
 
