@@ -14,6 +14,7 @@ import statistics
 
 from . import db as V2DB
 from . import notify as N
+from . import risk as R
 from . import strategies as S
 from .calendar import may_signal_new_entry, phase_of
 from .watchlist import active_entries
@@ -179,6 +180,10 @@ class Monitor:
             note = None
             if st == "TRIGGERED" and not may_signal_new_entry(now, self.cal, P):
                 st, note = "WATCH", "條件成立但不在進場時段（%s），不追價" % phase
+            if st == "TRIGGERED":
+                ok_r, why_r = R.allow_new_entry(self.db, P, today, sid)
+                if not ok_r:
+                    st, note = "WATCH", why_r
             if st == "TRIGGERED":
                 eid, new = V2DB.record_signal(self.db, sid, s, today, "trigger", q["price"], q["asOf"], r["plan"],
                                               {"conditions": r["conditions"], "extra": r["extra"], "relVolNote": rv_note, "paramsHash": r.get("paramsHash")}, True)

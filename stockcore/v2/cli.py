@@ -2,6 +2,7 @@
   python -m stockcore.v2.cli migrate                 建立／升級 data/v2.sqlite（已存在會先備份）
   python -m stockcore.v2.cli job <名稱> [--now "YYYY-MM-DD HH:MM"]   執行一個排程工作（--now 供歷史回放與測試）
   python -m stockcore.v2.cli status                  模式、日曆、名單、最近工作狀態（不顯示任何金鑰）
+  python -m stockcore.v2.cli backtest [--ids 2330,2303] [--strategies A,B,C]
   python -m stockcore.v2.cli calendar-sync [--year 2027]   由證交所 OpenAPI 更新 config/tw_calendar.json（格式待實測）
 結束碼：0＝成功或依規則略過；1＝工作失敗。
 """
@@ -42,6 +43,10 @@ def main(argv=None):
     j = sub.add_parser("job")
     j.add_argument("name", choices=sorted(J.JOBS))
     j.add_argument("--now")
+    b = sub.add_parser("backtest", help="用資料庫內的日 K 回測（需先 job update_prices）")
+    b.add_argument("--strategies", default="A,B,C")
+    b.add_argument("--ids", help="股票代號，逗號分隔；省略＝追蹤名單 universe")
+    b.add_argument("--capital", type=float, help="模擬本金（預設 1,000,000，僅用於回測）")
     c = sub.add_parser("calendar-sync")
     c.add_argument("--year", type=int)
     a = ap.parse_args(argv)
@@ -60,6 +65,17 @@ def main(argv=None):
                           "watchlist": [s["id"] for s in ctx.wl["stocks"]], "watchlistErrors": ctx.wl["errors"], "lastJobs": rows},
                          ensure_ascii=False, indent=2))
         return 0
+    if a.cmd == "backtest":
+        from . import backtest as BT
+        ids = [x.strip().upper() for x in a.ids.split(",")] if a.ids else ctx.wl["universe"]
+        data = {i: J.bars_from_db(ctx.db, i, 2000) for i in ids}
+        data = {i: b for i, b in data.items() if b}
+        res = BT.run_backtest(data, ctx.P, strategies=tuple(x for x in a.strategies.split(",") if x), bt={"capital": a.capital} if a.capital else None)
+        if res["ok"]:
+            res["runId"] = BT.save_run(ctx.db, res)
+        slim = {k: v for k, v in res.items() if k != "trades"}
+        print(json.dumps(slim, ensure_ascii=False, indent=2, default=str))
+        return 0 if res["ok"] else 1
     if a.cmd == "calendar-sync":
         year = a.year or now.year
         days, unsure = CAL.parse_twse_holidays(ctx.svc.twse.openapi("/holidaySchedule/holidaySchedule"))

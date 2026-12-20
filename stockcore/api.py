@@ -53,7 +53,7 @@ class RateLimiter:
 
 
 def make_handler(service, api_key=None, anthropic_key=None, origins=None, require_key_for_data=False,
-                 limiter=None, http=None):
+                 limiter=None, http=None, v2_db=None):
     origins = origins if origins is not None else env_list("ALLOWED_ORIGINS", DEFAULT_ORIGINS)
     limiter = limiter or RateLimiter()
     http = http or service.http
@@ -87,9 +87,44 @@ def make_handler(service, api_key=None, anthropic_key=None, origins=None, requir
             if u.path == "/stock" and service.fm.token and (os.environ.get("REALTIME_SOURCE") or "auto").lower() != "mis":
                 if self._stock_via_service(u):
                     return
+            if u.path.startswith("/api/v2/"):
+                return self._v2(u)
             if not u.path.startswith("/api/v1/"):
                 return super().do_GET()
             return self._v1("GET", u)
+
+        def _v2(self, u):
+            """V2 分頁的唯讀資料：只讀 V2 資料庫；需通過來源檢查與限流，設定了 API 金鑰時同樣要求。"""
+            from .v2 import views as V2V
+            route = u.path[len("/api/v2/"):].strip("/")
+            q = {k: v[0] for k, v in urllib.parse.parse_qs(u.query).items()}
+            try:
+                if not self._origin_ok():
+                    return self._send(403, _err("origin", "此來源網址不在 ALLOWED_ORIGINS 內"))
+                if not limiter.allow(self.client_address[0]):
+                    return self._send(429, _err("rate_limit", "請求太頻繁，請稍後再試"))
+                if require_key_for_data and not self._authed():
+                    return self._send(401, _err("auth", "需要 X-API-Key"))
+                from .v2 import db as V2DB
+                if route not in V2V.ROUTES:
+                    return self._send(404, _err("not_found", "沒有這個介面：" + route))
+                path = os.environ.get("STOCK_V2_DB") or "data/v2.sqlite"
+                if v2_db is None and not os.path.exists(path):
+                    return self._send(200, {"ok": True, "data": {"initialized": False, "message": "尚未建立 V2 資料庫。請在後端資料夾執行：python -m stockcore.v2.cli migrate"}, "error": None})
+                db = v2_db or V2DB.connect(path)
+                try:
+                    if V2DB.current_version(db) < 1:
+                        return self._send(200, {"ok": True, "data": {"initialized": False, "message": "V2 資料庫尚未遷移。請執行：python -m stockcore.v2.cli migrate"}, "error": None})
+                    data = V2V.ROUTES[route](db, service.clock(), q)
+                finally:
+                    if v2_db is None:
+                        db.close()
+                return self._send(200, {"ok": True, "data": data, "error": None})
+            except V2V.BadParam as e:
+                return self._send(400, _err("bad_param", str(e)))
+            except Exception as e:
+                sys.stderr.write("[api] v2 %s %s\n" % (type(e).__name__, redact(e)))
+                return self._send(500, _err("internal", "伺服器內部錯誤"))
 
         def _stock_via_service(self, u):
             """舊版 /stock（網頁的即時報價方塊與持股監控使用）：有 FinMind token 時優先走 service.quote

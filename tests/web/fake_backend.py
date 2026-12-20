@@ -26,7 +26,7 @@ class Quiet(SimpleHTTPRequestHandler):
         pass
 
 
-def start(page_port=0, api_port=0, ai=False):
+def start(page_port=0, api_port=0, ai=False, v2_db=None):
     f, _ = fm_fetch()
     f.add("api.anthropic.com", {"content": [{"type": "text", "text": "收盤價 2125 元；目標價 98765.43 元（編造）"}], "usage": {}})
     now = dt.datetime(2026, 12, 21, 16, 0)
@@ -35,7 +35,7 @@ def start(page_port=0, api_port=0, ai=False):
     srv_page = ThreadingHTTPServer(("127.0.0.1", page_port), functools.partial(Quiet, directory=ROOT))
     pp = srv_page.server_address[1]
     H = make_handler(svc, api_key=KEY if ai else None, anthropic_key="sk-ant-TEST-0123456789" if ai else None,
-                     origins=["http://127.0.0.1:%d" % pp], limiter=RateLimiter(per_min=10000))
+                     origins=["http://127.0.0.1:%d" % pp], limiter=RateLimiter(per_min=10000), v2_db=v2_db)
     srv_api = ThreadingHTTPServer(("127.0.0.1", api_port), H)
     for s in (srv_page, srv_api):
         threading.Thread(target=s.serve_forever, daemon=True).start()

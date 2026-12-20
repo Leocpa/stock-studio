@@ -30,7 +30,7 @@ def from_closes(closes, vols=None, pos=None, rng=0.012, start="2026-01-05"):
     return out
 
 
-def squeeze_breakout(volume_today=2_500_000.0, gap=False):
+def squeeze_breakout(volume_today=2_500_000.0, gap=False, tail=()):
     """A 策略：80 根大幅震盪（歷史帶寬高）→ 40 根緩升窄幅（擠壓）→ 突破今日。"""
     wild = [100 + 6 * math.sin(i / 3.0) for i in range(80)]
     tight = [100 + 0.02 * i + 0.4 * math.sin(i * 1.3) for i in range(40)]
@@ -39,10 +39,12 @@ def squeeze_breakout(volume_today=2_500_000.0, gap=False):
     closes = wild + tight + [last]
     vols = [1_000_000.0] * 120 + [volume_today]
     pos = [0.5] * 120 + [0.9]
+    if tail:                                   # 突破日之後的走勢（回測用）：tail＝收盤價清單
+        closes, vols, pos = closes + list(tail), vols + [1_200_000.0] * len(tail), pos + [0.7] * len(tail)
     b = from_closes(closes, vols, pos)
     if gap:
-        b[-1]["open"] = b[-2]["close"] * 1.08
-        b[-1]["high"] = max(b[-1]["high"], b[-1]["open"])
+        b[120]["open"] = b[119]["close"] * 1.08
+        b[120]["high"] = max(b[120]["high"], b[120]["open"])
     return b
 
 

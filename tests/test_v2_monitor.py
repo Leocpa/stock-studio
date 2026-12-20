@@ -256,6 +256,21 @@ class Lifecycle(unittest.TestCase):
         self.assertIn("非下單指令", msg)
 
 
+class RiskWiring(unittest.TestCase):
+    def test_third_plan_is_blocked_by_open_plan_limit(self):
+        ids = ("1111", "2222", "3333")
+        r = Rig(ids=ids)
+        for i in ids:
+            r.quotes[i] = quote(sid=i)
+        out = r.mon.tick(T("09:20"))
+        trig = [e["id"] for e in out["events"] if e["type"] == "trigger"]
+        self.assertEqual(len(trig), 2)                                              # 最多 2 筆
+        blocked = [i for i in ids if i not in trig][0]
+        self.assertEqual(r.state(blocked), "WATCH")
+        self.assertIn("風控", out["states"][blocked]["A"]["reason"])
+        self.assertEqual(len(r.events("trigger")), 2)
+
+
 class Replay(unittest.TestCase):
     """歷史回放：整個交易日每 10 分鐘一次 tick，腳本化報價；結果必須可重現。"""
 
