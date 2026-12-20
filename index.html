@@ -489,7 +489,7 @@ function rtBox(title,q,extra,note){
   <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;margin:6px 0 8px"><span class="lp ${c}">${rtN(q.price)}</span><span class="${c}" style="font-weight:800;font-size:17px">${q.change==null?'—':(q.change>0?'+':'')+rtN(q.change)} （${q.changePct==null?'—':(q.changePct>0?'+':'')+rtN(q.changePct)+'%'}）</span></div>
   <div class="kvg">${kvb('開 / 高 / 低',rtN(q.open)+' / '+rtN(q.high)+' / '+rtN(q.low))}${kvb(extra.prevLabel||'昨收',rtN(q.prev))}${extra.cells}</div>${note?`<div class="xnote">${note}</div>`:''}`}
 function rtStockHtml(q){
-  const note=q.priceSrc==='mid'?'此刻剛好沒有新成交，現價以買賣一檔中間價估算。':q.priceSrc==='prev'?'尚未成交，顯示昨收。':'';
+  const note=(q.priceSrc==='mid'?'此刻剛好沒有新成交，現價以買賣一檔中間價估算。':q.priceSrc==='prev'?'尚未成交，顯示昨收。':'')+(q.source?(q.priceSrc&&q.priceSrc!=='last'?' ':'')+'資料來源：'+esc(q.source==='FinMind'?'FinMind 即時快照':q.source)+'。':'');
   return rtBox(q.id+' '+(q.name||''),q,{cells:kvb('累計成交量（張）',rtN(q.volume,0))+kvb('買 / 賣',rtN(q.bid)+' / '+rtN(q.ask))+kvb('漲停 / 跌停',rtN(q.upper)+' / '+rtN(q.lower))},note)}
 function rtFutHtml(j){
   const n=j.near,sp=j.spot,basis=sp&&sp.price!=null&&n.price!=null?n.price-sp.price:null;
